@@ -1,15 +1,32 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 
 import { message } from '../support/messages';
 import { BasePage } from './base-page';
 
-/** The bilingual placeholder home (`/[locale]`); the storefront home replaces it in DUK-9. */
+/** The storefront home (`/[locale]`): hero, occasion cards, categories and featured products. */
 export class HomePage extends BasePage {
   async expectRendered(): Promise<void> {
     await expect(this.page.getByRole('heading', { level: 1 })).toHaveText(
-      message(this.lang, 'home.title'),
+      message(this.lang, 'home.hero.title'),
     );
     await expect(this.page).toHaveTitle(message(this.lang, 'home.meta.title'));
+  }
+
+  get heroImage(): Locator {
+    return this.page.getByTestId('hero-image');
+  }
+
+  get categories(): Locator {
+    return this.page.getByRole('region', { name: message(this.lang, 'home.categoriesHeading') });
+  }
+
+  get featured(): Locator {
+    return this.page.getByRole('region', { name: message(this.lang, 'home.featured') });
+  }
+
+  /** The category card whose visible name is `name` (its accessible name adds the count). */
+  categoryCard(name: string): Locator {
+    return this.categories.getByRole('link').filter({ hasText: name });
   }
 
   /** The switcher shows the *other* language's own name. */
