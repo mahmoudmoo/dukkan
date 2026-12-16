@@ -6,6 +6,9 @@ import type { Options } from './src/fixtures';
 
 const isCi = Boolean(process.env.CI);
 
+/** Language-independent API contract specs, run once by the `api` project. */
+const API_SPECS = /(health|\.api)\.spec\.ts$/;
+
 const LANGUAGE_LOCALES = [
   { lang: 'ar', locale: 'ar-EG' },
   { lang: 'en', locale: 'en-US' },
@@ -16,7 +19,7 @@ const browserProjects: Project<Options>[] = Object.entries(VIEWPORTS).flatMap(
   ([viewportName, viewport]) =>
     LANGUAGE_LOCALES.map(({ lang, locale }) => ({
       name: `${viewportName}-${lang}`,
-      testIgnore: /health\.spec\.ts$/,
+      testIgnore: API_SPECS,
       use: {
         ...(viewportName === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome']),
         // Pixel 7 keeps touch and the mobile user agent; the size is the 375 px the design targets.
@@ -48,7 +51,7 @@ export default defineConfig<Options>({
   },
   projects: [
     // Language-independent API contract checks run once, not per language and viewport.
-    { name: 'api', testMatch: /health\.spec\.ts$/ },
+    { name: 'api', testMatch: API_SPECS },
     ...browserProjects,
   ],
   webServer: [
@@ -67,6 +70,14 @@ export default defineConfig<Options>({
         AI_PROVIDER: 'fake',
         EMBEDDING_PROVIDER: 'fake',
         BLOB_PROVIDER: 'fake',
+        // Test-only signing key; never a deployed value.
+        JWT_ACCESS_SECRET: 'e2e-tests-only-jwt-secret-0123456789abcdef',
+        // Every parallel journey signs in from the same IP: the production limit (5/min) would
+        // fail the run, not the code. EnvSchema refuses a raised limit outside NODE_ENV=test.
+        AUTH_RATE_LIMIT: '1000',
+        ADMIN_EMAILS: 'admin@dukkan.test',
+        // Deterministic Google stand-in (Standards §7); refused outside NODE_ENV=test.
+        GOOGLE_TOKEN_VERIFIER: 'fake',
       },
     },
     {

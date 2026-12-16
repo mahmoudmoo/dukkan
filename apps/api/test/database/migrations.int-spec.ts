@@ -19,6 +19,7 @@ describe('migrations (integration)', () => {
       'OrderItem',
       'PendingAssistantAction',
       'Product',
+      'RateLimitBucket',
       'RefreshToken',
       'User',
       '_prisma_migrations',

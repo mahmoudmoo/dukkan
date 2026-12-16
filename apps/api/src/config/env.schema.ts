@@ -11,6 +11,32 @@ const BuildId = z
   .regex(/^[\w.+-]{1,64}$/, 'must be 1-64 letters, digits or . _ + -');
 
 /**
+ * The placeholder committed in `.env.example` for local development. Production refuses it, so
+ * a deploy that forgot to set a real secret crashes instead of signing tokens with a public value.
+ */
+export const EXAMPLE_JWT_SECRET = 'local-dev-only-not-a-secret-change-me-in-prod';
+
+/** HS256 keys shorter than the 256-bit digest weaken the signature (RFC 7518 §3.2). */
+const JwtSecret = z.string().min(32, { error: 'must be at least 32 characters' });
+
+/** `''` or absolute path segments without a trailing slash, e.g. `/api`. */
+function isPathPrefix(value: string): boolean {
+  if (value === '') {
+    return true;
+  }
+  const [head, ...segments] = value.split('/');
+  return head === '' && segments.every((segment) => /^[a-z0-9-]+$/.test(segment));
+}
+
+/** A comma-separated list, trimmed, empty entries dropped. */
+function commaList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+/**
  * Every environment variable the API reads. Validated once at boot so a
  * misconfigured deploy crashes immediately instead of failing on first use. Feature issues add
  * their variables here (auth secrets, Gemini, Blob, cron) together with `.env.example`.
@@ -52,6 +78,65 @@ export const EnvSchema = z
     // Set to "1" by the Vercel runtime. Vercel's edge overwrites X-Forwarded-For with the real
     // client IP, so only there is it safe to trust that header for per-IP rate limits.
     VERCEL: z.string().optional(),
+    // Signs access tokens (JWT HS256). Rotation: move the old value to JWT_ACCESS_SECRET_PREVIOUS
+    // for 15 min (one access-token lifetime) so sessions survive the switch (docs/deploy.md).
+    JWT_ACCESS_SECRET: JwtSecret,
+    JWT_ACCESS_SECRET_PREVIOUS: JwtSecret.optional(),
+    // Requests per minute per IP on the auth routes. 5 in production (Standards §10); raised
+    // only by test harnesses whose clients all share one IP.
+    AUTH_RATE_LIMIT: z.coerce.number().int().min(1).max(10_000).default(5),
+    // Path prefix under which browsers reach the API. The web app proxies /api/* to it, so the
+    // refresh cookie must be scoped to /api/auth to be sent back (see auth-cookies.ts).
+    AUTH_COOKIE_PATH_PREFIX: z
+      .string()
+      .refine(isPathPrefix, { error: 'must be empty or like /api' })
+      .default('/api'),
+    // Accounts promoted to ADMIN when they sign in (comma-separated emails). Nobody else can ever
+    // become an admin: signup always creates a CUSTOMER.
+    ADMIN_EMAILS: z
+      .string()
+      .default('')
+      .transform((value) => commaList(value.toLowerCase()))
+      .pipe(z.array(z.email({ error: 'must be comma-separated email addresses' }))),
+    // OAuth web client id whose Google ID tokens the API accepts as `aud`. Optional so a deploy
+    // without it still boots: Google sign-in then answers 503 GOOGLE_SIGN_IN_DISABLED while email
+    // sign-in keeps working.
+    GOOGLE_CLIENT_ID: z
+      .string()
+      .trim()
+      .regex(/^[\w.-]+\.apps\.googleusercontent\.com$/, {
+        error: 'must be an OAuth client id ending in .apps.googleusercontent.com',
+      })
+      .optional(),
+    // `fake` swaps Google's verifier for a deterministic test double (E2E, local integration).
+    // Refused outside NODE_ENV=test below: in production it would accept forged tokens.
+    GOOGLE_TOKEN_VERIFIER: z.enum(['google', 'fake']).default('google'),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'is the public .env.example placeholder; generate a real secret (docs/deploy.md)',
+      });
+    }
+    // Security: a raised limit is only for test harnesses; production keeps 5/min/IP (§10).
+    if (env.NODE_ENV === 'production' && env.AUTH_RATE_LIMIT > 5) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AUTH_RATE_LIMIT'],
+        message: 'must be at most 5 when NODE_ENV=production',
+      });
+    }
+    // Security: the fake verifier trusts any well-formed token, i.e. anyone could sign in as
+    // anyone. Only the test harnesses may turn it on; dev and production always verify for real.
+    if (env.GOOGLE_TOKEN_VERIFIER === 'fake' && env.NODE_ENV !== 'test') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_TOKEN_VERIFIER'],
+        message: 'can only be "fake" when NODE_ENV=test',
+      });
+    }
   })
   .transform(({ APP_VERSION, VERCEL_GIT_COMMIT_SHA, VERCEL, ...env }) => ({
     ...env,

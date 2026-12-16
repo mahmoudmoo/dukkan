@@ -1,3 +1,4 @@
+export { createAuthIdentity, createRefreshToken } from './auth.factory';
 export { addCartItem, createCart, newCartId } from './cart.factory';
 export {
   createCategory,

@@ -1,0 +1,181 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
+
+import { AuthController } from './auth.controller';
+import { IS_PUBLIC_KEY } from './decorators/public.decorator';
+import { GoogleSignInDto } from './dto/google-sign-in.dto';
+import { LoginDto } from './dto/login.dto';
+import { SignupDto } from './dto/signup.dto';
+
+import type { AuthCookies } from './auth-cookies';
+import type { AuthResult, AuthService } from './auth.service';
+import type { GoogleAuthService } from './google-auth.service';
+import type { Request, Response } from 'express';
+
+const user = {
+  id: 'u1',
+  name: 'Youssef Ali',
+  email: 'youssef@dukkan.test',
+  role: 'CUSTOMER' as const,
+};
+const tokens = { accessToken: 'jwt', refreshToken: 'opaque', expiresIn: 900 };
+const result: AuthResult = { user, tokens };
+
+type Call = (c: AuthController, req: Request, res: Response) => Promise<unknown>;
+
+function setup(cookieJar: Record<string, unknown> = {}) {
+  const auth = {
+    signup: jest.fn().mockResolvedValue(result),
+    login: jest.fn().mockResolvedValue(result),
+    refresh: jest.fn().mockResolvedValue(result),
+    logout: jest.fn().mockResolvedValue(undefined),
+  };
+  const cookies = {
+    set: jest.fn(),
+    clear: jest.fn(),
+    readRefreshToken: jest.fn().mockReturnValue('cookie-token'),
+  };
+  const googleAuth = { signIn: jest.fn().mockResolvedValue(result) };
+  const carts = { mergeGuestCart: jest.fn().mockResolvedValue(undefined) };
+  const controller = new AuthController(
+    auth as unknown as AuthService,
+    cookies as unknown as AuthCookies,
+    googleAuth as unknown as GoogleAuthService,
+    carts,
+  );
+  const fakeReq: unknown = { cookies: cookieJar };
+  const fakeRes: unknown = {};
+  return {
+    controller,
+    auth,
+    googleAuth,
+    carts,
+    cookies,
+    req: fakeReq as Request,
+    res: fakeRes as Response,
+  };
+}
+
+const signupBody = Object.assign(new SignupDto(), {
+  name: 'Youssef Ali',
+  email: 'youssef@dukkan.test',
+  password: 'longenough',
+});
+const loginBody = Object.assign(new LoginDto(), {
+  email: 'youssef@dukkan.test',
+  password: 'longenough',
+});
+const googleBody = Object.assign(new GoogleSignInDto(), { idToken: 'google.id.token' });
+
+const signInCalls: [string, Call][] = [
+  ['signup', (c, req, res) => c.signup(signupBody, req, res)],
+  ['login', (c, req, res) => c.login(loginBody, req, res)],
+  ['google', (c, req, res) => c.googleSignIn(googleBody, req, res)],
+];
+
+describe('AuthController', () => {
+  it('signup: passes the validated body, sets cookies and returns only the user', async () => {
+    const { controller, auth, cookies, req, res } = setup();
+
+    await expect(controller.signup(signupBody, req, res)).resolves.toEqual({ user });
+
+    expect(auth.signup).toHaveBeenCalledWith(signupBody);
+    expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+  });
+
+  it('login: same contract', async () => {
+    const { controller, auth, cookies, req, res } = setup();
+
+    await expect(controller.login(loginBody, req, res)).resolves.toEqual({ user });
+
+    expect(auth.login).toHaveBeenCalledWith(loginBody);
+    expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+  });
+
+  it('google: passes the validated body to GoogleAuthService and sets cookies', async () => {
+    const { controller, googleAuth, cookies, req, res } = setup();
+
+    await expect(controller.googleSignIn(googleBody, req, res)).resolves.toEqual({ user });
+
+    expect(googleAuth.signIn).toHaveBeenCalledWith(googleBody);
+    expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+  });
+
+  it('google: lets service errors through untouched (the filter maps them)', async () => {
+    const { controller, googleAuth, cookies, carts, req, res } = setup();
+    const error = new UnauthorizedException({ code: 'GOOGLE_TOKEN_INVALID' });
+    googleAuth.signIn.mockRejectedValue(error);
+
+    await expect(controller.googleSignIn(googleBody, req, res)).rejects.toBe(error);
+    expect(cookies.set).not.toHaveBeenCalled();
+    expect(carts.mergeGuestCart).not.toHaveBeenCalled();
+  });
+
+  it.each(signInCalls)(
+    '%s: merges the guest cart into the account before setting cookies',
+    async (_name, call) => {
+      const { controller, carts, cookies, req, res } = setup({ cart_id: 'guest-cart-1' });
+
+      await call(controller, req, res);
+
+      expect(carts.mergeGuestCart).toHaveBeenCalledWith('u1', 'guest-cart-1');
+      const [mergeOrder] = carts.mergeGuestCart.mock.invocationCallOrder;
+      const [setOrder] = cookies.set.mock.invocationCallOrder;
+      expect(mergeOrder).toBeLessThan(setOrder ?? 0);
+    },
+  );
+
+  it('passes no cart id when the guest has no cart cookie', async () => {
+    const { controller, carts, req, res } = setup();
+
+    await controller.login(loginBody, req, res);
+
+    expect(carts.mergeGuestCart).toHaveBeenCalledWith('u1', undefined);
+  });
+
+  it('refresh: reads the cookie and does not merge a cart', async () => {
+    const { controller, auth, cookies, carts, req, res } = setup({ cart_id: 'guest-cart-1' });
+
+    await expect(controller.refresh(req, res)).resolves.toEqual({ user });
+
+    expect(cookies.readRefreshToken).toHaveBeenCalledWith(req);
+    expect(auth.refresh).toHaveBeenCalledWith('cookie-token');
+    expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+    expect(carts.mergeGuestCart).not.toHaveBeenCalled();
+  });
+
+  it('refresh: clears the cookies and rethrows when the session is dead', async () => {
+    const { controller, auth, cookies, req, res } = setup();
+    const error = new UnauthorizedException({ code: 'SESSION_EXPIRED' });
+    auth.refresh.mockRejectedValue(error);
+
+    await expect(controller.refresh(req, res)).rejects.toBe(error);
+    expect(cookies.clear).toHaveBeenCalledWith(res);
+    expect(cookies.set).not.toHaveBeenCalled();
+  });
+
+  it('logout: revokes the cookie token and clears the cookies', async () => {
+    const { controller, auth, cookies, req, res } = setup();
+
+    await expect(controller.logout(req, res)).resolves.toBeUndefined();
+
+    expect(auth.logout).toHaveBeenCalledWith('cookie-token');
+    expect(cookies.clear).toHaveBeenCalledWith(res);
+  });
+
+  it('is public (it starts sessions) and rate limits signup, login and Google sign-in only', () => {
+    const reflector = new Reflector();
+    expect(reflector.get<boolean>(IS_PUBLIC_KEY, AuthController)).toBe(true);
+    const guardsOf = (name: keyof AuthController) =>
+      reflector.get<unknown[] | undefined>(
+        '__guards__',
+        Reflect.get(AuthController.prototype, name) as () => unknown,
+      );
+    expect(guardsOf('signup')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('login')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('googleSignIn')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('refresh')).toBeUndefined();
+    expect(guardsOf('logout')).toBeUndefined();
+  });
+});
