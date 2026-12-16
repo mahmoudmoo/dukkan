@@ -1,0 +1,54 @@
+import { test as base, expect } from '@playwright/test';
+
+import { E2E, type Language } from '../env';
+import { HomePage } from '../pages/home-page';
+import { a11y, type A11y } from './a11y';
+import { ApiClient } from './api-client';
+import { seedData, type SeedData } from './seed-data';
+import { signInWith, type SignedInAs } from './sign-in';
+
+interface Fixtures {
+  apiClient: ApiClient;
+  seedData: SeedData;
+  a11y: A11y;
+  signedInAs: SignedInAs;
+  homePage: HomePage;
+}
+
+export interface Options {
+  /** Set per Playwright project (`desktop-ar`, `mobile-en`, …); journeys run in each language. */
+  lang: Language;
+}
+
+/**
+ * The `test` every spec imports: Playwright's own plus `apiClient`, `seedData`, `a11y`,
+ * `signedInAs` and page objects. Add a page object here when a new page gets its first journey.
+ */
+export const test = base.extend<Fixtures & Options>({
+  lang: ['ar', { option: true }],
+  apiClient: async ({ playwright }, use) => {
+    const context = await playwright.request.newContext({
+      baseURL: E2E.apiUrl,
+      extraHTTPHeaders: { accept: 'application/json' },
+    });
+    await use(new ApiClient(context));
+    await context.dispose();
+  },
+  // Playwright reads the fixture dependencies from this destructuring pattern; none are needed.
+  // eslint-disable-next-line no-empty-pattern
+  seedData: async ({}, use) => {
+    await use(seedData);
+  },
+  // eslint-disable-next-line no-empty-pattern
+  a11y: async ({}, use) => {
+    await use(a11y);
+  },
+  signedInAs: async ({ page }, use) => {
+    await use(signInWith(page));
+  },
+  homePage: async ({ page, lang }, use) => {
+    await use(new HomePage(page, lang));
+  },
+});
+
+export { expect };

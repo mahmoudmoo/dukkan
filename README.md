@@ -51,6 +51,7 @@ pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 | `pnpm typecheck`        | `tsc --noEmit` in every package                       |
 | `pnpm test`             | Unit tests with coverage gates                        |
 | `pnpm test:integration` | API tests against a real Postgres (Testcontainers)    |
+| `pnpm test:e2e`         | Playwright journeys (needs `pnpm db:test:up`)         |
 | `pnpm build`            | Builds shared, API and web                            |
 | `pnpm i18n:check`       | Verifies `en.json` and `ar.json` have the same keys   |
 
@@ -58,7 +59,7 @@ pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 
 - [Engineering Standards](docs/ENGINEERING.md) — the rules every change follows
 - [Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr)
-- [CI and branch protection](docs/ci.md)
+- [Testing](docs/testing.md) · [CI and branch protection](docs/ci.md)
 - [CLAUDE.md](CLAUDE.md) — how AI agents (and humans) work in this repo
 
 ## License
