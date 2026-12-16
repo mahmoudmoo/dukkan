@@ -96,6 +96,7 @@ local default.
 | `JWT_ACCESS_SECRET`                              | **Secret.** Signs session tokens. Generate with `openssl rand -base64 48`; at least 32 characters.                                                          |
 | `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses. |
 | `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                           |
+| `BLOB_READ_WRITE_TOKEN`                          | **Secret**, optional. Token of a Vercel Blob store (Storage → Blob). Unset: admin image uploads answer 503.                                                 |
 | `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                         |
 
 Later issues add their variables here when they land: `GEMINI_API_KEY` (DUK-14),

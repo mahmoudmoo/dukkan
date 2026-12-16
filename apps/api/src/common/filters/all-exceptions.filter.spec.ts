@@ -55,6 +55,18 @@ describe('AllExceptionsFilter', () => {
       'RATE_LIMITED',
     ],
     [
+      "Multer's file size limit (413)",
+      () => new HttpException('File too large', HttpStatus.PAYLOAD_TOO_LARGE),
+      413,
+      'FILE_TOO_LARGE',
+    ],
+    [
+      '415',
+      () => new HttpException('not an image', HttpStatus.UNSUPPORTED_MEDIA_TYPE),
+      415,
+      'UNSUPPORTED_MEDIA_TYPE',
+    ],
+    [
       'an unmapped 4xx',
       () => new HttpException('teapot', HttpStatus.I_AM_A_TEAPOT),
       418,

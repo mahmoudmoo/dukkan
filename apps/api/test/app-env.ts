@@ -1,3 +1,6 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { testDatabaseUrl } from './db';
 
 /**
@@ -13,5 +16,7 @@ process.env.DATABASE_URL = testDatabaseUrl();
 // Test-only signing key (never a deployed value) and the one account promoted to ADMIN.
 process.env.JWT_ACCESS_SECRET = 'integration-tests-only-jwt-secret-0123456789';
 process.env.ADMIN_EMAILS = 'owner@dukkan.test';
+// Uploaded images go to the fake local store (NODE_ENV=test), in a throwaway dir per Jest worker.
+process.env.BLOB_LOCAL_DIR = join(tmpdir(), `dukkan-int-uploads-${process.pid}`);
 
 export {};

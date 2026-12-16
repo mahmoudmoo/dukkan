@@ -20,6 +20,8 @@ const STATUS_TO_CODE = new Map<number, string>([
   [HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN],
   [HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND],
   [HttpStatus.CONFLICT, ErrorCode.CONFLICT],
+  [HttpStatus.PAYLOAD_TOO_LARGE, ErrorCode.FILE_TOO_LARGE],
+  [HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.UNSUPPORTED_MEDIA_TYPE],
   [HttpStatus.TOO_MANY_REQUESTS, ErrorCode.RATE_LIMITED],
 ]);
 

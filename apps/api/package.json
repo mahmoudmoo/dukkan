@@ -30,6 +30,7 @@
     "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "~7.10.1",
     "@prisma/client": "~7.10.1",
+    "@vercel/blob": "^2.9.0",
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
     "express": "^5.2.1",
