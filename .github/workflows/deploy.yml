@@ -1,0 +1,143 @@
+# Continuous deployment: the only path to production (Engineering Standards §9, docs/deploy.md).
+# Runs after CI finished green on a push to main, migrates the Neon database, then deploys the API and
+# the web app to Vercel from the exact commit CI tested, smoke-testing each one.
+# Vercel's own Git deployments of main are switched off in each app's vercel.json, so a red CI never
+# reaches production.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Manual redeploy of main (e.g. after rotating a secret), optionally seeding the demo store the
+  # first time. Refused on any other branch below.
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: 'Seed the demo store after migrating (idempotent; first deploy only)'
+        type: boolean
+        default: false
+
+# Least privilege: the job only reads the repo; Vercel and Neon are reached with their own secrets.
+permissions:
+  contents: read
+
+# Deploys run one at a time, in order, and are never cancelled half-way through a migration.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  VERCEL_TELEMETRY_DISABLED: '1'
+  # Production URLs. Repository variables (Settings → Secrets and variables → Actions → Variables)
+  # override the defaults when Vercel gives a project another domain (docs/deploy.md).
+  API_URL: ${{ vars.API_URL || 'https://dukkan-api.vercel.app' }}
+  WEB_URL: ${{ vars.WEB_URL || 'https://dukkan-web.vercel.app' }}
+  # The commit CI tested — never "whatever main is now".
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  deploy:
+    name: deploy
+    # Only a green CI run of a push to main in this repository (not a PR whose branch happens to be
+    # called main, not a fork), or a manual run on main.
+    if: >-
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Required reviewers / wait timers can be added on this environment (docs/deploy.md).
+    environment:
+      name: production
+      url: ${{ vars.WEB_URL || 'https://dukkan-web.vercel.app' }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: deploy
+
+      # Migrations run before the new code goes live, so they must stay backward compatible with
+      # the version still serving traffic (expand → migrate → contract, docs/deploy.md).
+      # DIRECT_URL (Neon's non-pooled endpoint) is only exposed to the database steps.
+      - name: Apply database migrations
+        run: pnpm --filter @dukkan/api db:migrate
+        env:
+          NODE_ENV: production
+          DIRECT_URL: ${{ secrets.DIRECT_URL }}
+
+      # First deploy only (manual run with `seed: true`). Idempotent: rows that exist are left alone.
+      # The demo passwords come from secrets; the seed refuses to run without them.
+      - name: Seed the demo store
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.seed }}
+        run: pnpm --filter @dukkan/api db:seed
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
+          SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
+          SEED_SHOPPER_PASSWORD: ${{ secrets.SEED_SHOPPER_PASSWORD }}
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@68
+
+      - name: Deploy API
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_API }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          # APP_VERSION is a runtime variable of this deployment only: /health reports it.
+          vercel deploy --prebuilt --prod --env APP_VERSION="$DEPLOY_SHA" --token="$VERCEL_TOKEN"
+
+      - name: Wait for /health to report this commit
+        run: node scripts/wait-for-health.mjs "$API_URL/health" "$DEPLOY_SHA" 600
+
+      # Proves the deployed API reaches Neon through the pooled DATABASE_URL (503 otherwise).
+      # Retries cover a cold Neon compute waking up.
+      - name: Check the API reaches the database
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 6 --retry-all-errors "$API_URL/health/ready"
+
+      - name: Deploy web
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      # Both locales must render, with the right <html lang/dir>.
+      - name: Smoke-test web (ar + en)
+        run: |
+          for spec in 'ar:dir="rtl"' 'en:dir="ltr"'; do
+            locale="${spec%%:*}"; marker="${spec#*:}"
+            html=$(curl --fail --silent --show-error --location --retry 10 --retry-delay 6 --retry-all-errors "$WEB_URL/$locale")
+            if ! grep -q "lang=\"$locale\"" <<<"$html" || ! grep -q "$marker" <<<"$html"; then
+              echo "::error::$WEB_URL/$locale did not render <html lang=\"$locale\" $marker>"
+              exit 1
+            fi
+          done
+
+      - name: Summary
+        if: ${{ success() }}
+        run: |
+          {
+            echo '## Deployed'
+            echo ''
+            echo "- Commit: \`$DEPLOY_SHA\`"
+            echo "- API: $API_URL/health"
+            echo "- Web: $WEB_URL/ar · $WEB_URL/en"
+          } >> "$GITHUB_STEP_SUMMARY"

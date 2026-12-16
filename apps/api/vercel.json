@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@dukkan/api",
+  "outputDirectory": "dist/function",
+  "regions": ["fra1"],
+  "git": {
+    "deploymentEnabled": false
+  }
+}
