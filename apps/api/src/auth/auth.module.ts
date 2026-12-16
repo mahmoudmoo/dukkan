@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
-import { CART_MERGE_SERVICE, NoopCartMergeService } from '../cart/cart-merge.service';
+import { CartModule } from '../cart/cart.module';
 import { OriginGuard } from '../common/guards/origin.guard';
 import { PostgresThrottlerStorage } from '../common/throttler/postgres-throttler.storage';
 import { RateLimitModule } from '../common/throttler/rate-limit.module';
@@ -26,6 +26,7 @@ const ONE_MINUTE_MS = 60_000;
 @Module({
   imports: [
     UsersModule,
+    CartModule,
     ThrottlerModule.forRootAsync({
       imports: [RateLimitModule],
       inject: [AppConfigService, RateLimitRepository],
@@ -39,7 +40,6 @@ const ONE_MINUTE_MS = 60_000;
   controllers: [AuthController],
   providers: [
     AuthService,
-    { provide: CART_MERGE_SERVICE, useClass: NoopCartMergeService },
     AuthCookies,
     AuthIdentityRepository,
     GoogleAuthService,

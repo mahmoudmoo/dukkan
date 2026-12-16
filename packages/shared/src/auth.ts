@@ -96,5 +96,8 @@ export const REFRESH_TOKEN_COOKIE = 'refresh_token';
  * valid. It grants nothing: every API call still needs a valid access token.
  */
 export const SESSION_HINT_COOKIE = 'has_session';
-/** The guest cart cookie (DUK-10). Read at sign-in so the guest cart can merge into the account. */
-export const CART_ID_COOKIE = 'cart_id';
+/**
+ * The guest cart cookie: the cart's random 128-bit id, nothing else. Read at sign-in so the guest
+ * cart can merge into the account, then cleared.
+ */
+export const CART_ID_COOKIE = 'dk_cart';

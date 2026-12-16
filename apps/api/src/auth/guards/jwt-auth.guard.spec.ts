@@ -5,6 +5,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 
 import { AuthCookies } from '../auth-cookies';
+import { AllowGuest } from '../decorators/allow-guest.decorator';
 import { Public } from '../decorators/public.decorator';
 import { TokenService } from '../token.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -38,6 +39,13 @@ class PublicController {
   }
 }
 
+@AllowGuest()
+class GuestController {
+  handler(): void {
+    // route body is irrelevant to the guard
+  }
+}
+
 function contextFor(
   { cookies, headers = {} }: { cookies?: Record<string, string>; headers?: Record<string, string> },
   controller: new () => { handler: () => void } = PrivateController,
@@ -60,6 +68,38 @@ describe('JwtAuthGuard', () => {
 
   it('lets @Public() routes through without a token', () => {
     expect(guard.canActivate(contextFor({}, PublicController).context)).toBe(true);
+  });
+
+  it('does not read the token on @Public() routes', () => {
+    const { context, req } = contextFor(
+      { cookies: { access_token: tokens.signAccessToken(principal) } },
+      PublicController,
+    );
+
+    expect(guard.canActivate(context)).toBe(true);
+    expect(req.principal).toBeUndefined();
+  });
+
+  describe('@AllowGuest() routes', () => {
+    it('attach the principal of a valid access cookie', () => {
+      const { context, req } = contextFor(
+        { cookies: { access_token: tokens.signAccessToken(principal) } },
+        GuestController,
+      );
+
+      expect(guard.canActivate(context)).toBe(true);
+      expect(req.principal).toEqual(principal);
+    });
+
+    it.each([
+      ['no cookie', {}],
+      ['a forged cookie', { access_token: 'not-a-jwt' }],
+    ])('let %s through as a guest', (_case, cookies: Record<string, string>) => {
+      const { context, req } = contextFor({ cookies }, GuestController);
+
+      expect(guard.canActivate(context)).toBe(true);
+      expect(req.principal).toBeUndefined();
+    });
   });
 
   it('accepts the access cookie and attaches the principal', () => {

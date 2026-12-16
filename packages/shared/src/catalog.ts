@@ -179,8 +179,11 @@ export const ProductUpdateSchema = z
   );
 export type ProductUpdateInput = z.infer<typeof ProductUpdateSchema>;
 
-/** `PATCH /admin/products/:id` path parameters (Prisma cuid2 ids). */
-export const ProductIdParamsSchema = z.object({ id: z.string().regex(/^[a-z0-9]{20,40}$/) });
+/** A product id (Prisma cuid2). */
+export const ProductIdSchema = z.string().regex(/^[a-z0-9]{20,40}$/);
+
+/** `PATCH /admin/products/:id` path parameters. */
+export const ProductIdParamsSchema = z.object({ id: ProductIdSchema });
 
 /** Query of `GET /admin/products`: matched against names (both languages) and the slug. */
 export const AdminProductListQuerySchema = z.object({
