@@ -11,6 +11,8 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    // `pnpm db:seed` (prisma db seed): the idempotent demo store, see prisma/seed/seed-demo.ts.
+    seed: 'tsx prisma/seed.ts',
   },
   datasource: {
     // The CLI (migrate, studio) prefers DIRECT_URL: on Neon, DATABASE_URL is the PgBouncer pooled

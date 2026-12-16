@@ -1,7 +1,15 @@
 // Dukkan data model. The connection URL lives in prisma.config.ts (Prisma 7).
 //
-// DUK-1 only wires the client so the API can reach Postgres (`GET /health/ready`). The catalog,
-// carts, orders, the pgvector `vector` extension and the assistant tables arrive with DUK-3.
+// Conventions:
+// - ids are cuid2 (except Cart, whose id is the random cart token); tables have timestamps.
+// - money is whole Egyptian pounds in `Int` columns named *Egp (no floats, no piastres).
+// - every instant is stored in UTC as `timestamptz`.
+// - what Prisma cannot express (the vector column's HNSW index, the trigram index, CHECK
+//   constraints, the order number sequence) lives in hand-written SQL in the migrations and is
+//   covered by test/database/*.int-spec.ts.
+// - Prisma cannot describe the HNSW index on Product.embedding, so `prisma migrate dev` proposes
+//   `DROP INDEX "Product_embedding_hnsw_idx"`. Create migrations with `--create-only` and delete
+//   that line before applying.
 
 generator client {
   provider            = "prisma-client"
@@ -13,4 +21,298 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum AuthProvider {
+  GOOGLE
+}
+
+enum EmbeddingStatus {
+  PENDING
+  INDEXED
+  FAILED
+}
+
+enum OrderStatus {
+  NEW
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum AssistantActionType {
+  ADD_TO_CART
+}
+
+enum AssistantActionStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  EXPIRED
+}
+
+enum AssistantMessageRole {
+  USER
+  ASSISTANT
+}
+
+// ─── Accounts ───────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid(2))
+  /// Stored lower-cased (CHECK) so the unique index is case-insensitive.
+  email        String   @unique
+  /// argon2id; null for accounts that only sign in with Google.
+  passwordHash String?
+  name         String
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  identities    AuthIdentity[]
+  refreshTokens RefreshToken[]
+  cart          Cart?
+  orders        Order[]
+  conversations AssistantConversation[]
+}
+
+/// A sign-in method other than a password (Google), linked to one user.
+model AuthIdentity {
+  id        String       @id @default(cuid(2))
+  provider  AuthProvider
+  /// The provider's stable user id (Google `sub`), never the email.
+  subject   String
+  userId    String
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
+/// Rotating refresh tokens. Only a SHA-256 hash is stored; a reused (already replaced) token
+/// revokes its whole family.
+model RefreshToken {
+  id           String    @id @default(cuid(2))
+  tokenHash    String    @unique
+  familyId     String
+  userId       String
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  replacedById String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+// ─── Catalog ────────────────────────────────────────────────────────────────────────────────
+
+model Category {
+  id        String @id @default(cuid(2))
+  /// Stable machine key: electronics | sports | fashion | home.
+  key       String @unique
+  nameAr    String
+  nameEn    String
+  sortOrder Int    @default(0)
+
+  products Product[]
+}
+
+model Product {
+  id                String                      @id @default(cuid(2))
+  slug              String                      @unique
+  nameAr            String
+  nameEn            String
+  descriptionAr     String
+  descriptionEn     String
+  categoryId        String
+  priceEgp          Int
+  /// The "before" price shown struck through; greater than priceEgp when set (CHECK).
+  compareAtPriceEgp Int?
+  /// Never negative (CHECK): checkout decrements it atomically.
+  stock             Int                         @default(0)
+  imageUrl          String
+  active            Boolean                     @default(true)
+  /// gemini-embedding-001, 768 dimensions, cosine distance (HNSW index in the migration).
+  embedding         Unsupported("vector(768)")?
+  embeddingStatus   EmbeddingStatus             @default(PENDING)
+  embeddedAt        DateTime?                   @db.Timestamptz(3)
+  /// Arabic + English names, descriptions and tags, normalised for keyword search (trigram index).
+  searchText        String                      @default("")
+  createdAt         DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime                    @updatedAt @db.Timestamptz(3)
+
+  category       Category                 @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  pendingActions PendingAssistantAction[]
+
+  @@index([categoryId])
+  @@index([active, createdAt])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], map: "Product_searchText_trgm_idx", type: Gin)
+}
+
+// ─── Cart ───────────────────────────────────────────────────────────────────────────────────
+
+/// A cart lives in a cookie (`id` is a random 128-bit token) and is attached to a user at
+/// sign-in, so a guest keeps their cart when they log in.
+model Cart {
+  id        String   @id
+  userId    String?  @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user           User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items          CartItem[]
+  pendingActions PendingAssistantAction[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid(2))
+  cartId    String
+  productId String
+  /// Positive (CHECK); removing an item deletes the row.
+  quantity  Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+}
+
+// ─── Orders ─────────────────────────────────────────────────────────────────────────────────
+
+model Order {
+  id             String        @id @default(cuid(2))
+  /// DK-1001, DK-1002, … from the `order_number_seq` sequence (see the migration).
+  number         String        @unique @default(dbgenerated("('DK-'::text || nextval('order_number_seq'::regclass))"))
+  userId         String
+  status         OrderStatus   @default(NEW)
+  subtotalEgp    Int
+  shippingEgp    Int
+  totalEgp       Int
+  fullName       String
+  phone          String
+  city           String
+  address        String
+  paymentStatus  PaymentStatus @default(PENDING)
+  paymentRef     String?
+  /// Client-supplied Idempotency-Key; a retry with the same key returns the same order.
+  idempotencyKey String
+  /// SHA-256 of the request body, so the same key with a different body is rejected.
+  requestHash    String
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items OrderItem[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A line of an order. Name and price are copied at checkout so later catalog edits never
+/// change a past order.
+model OrderItem {
+  id        String @id @default(cuid(2))
+  orderId   String
+  productId String
+  nameAr    String
+  nameEn    String
+  priceEgp  Int
+  quantity  Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// ─── Assistant ──────────────────────────────────────────────────────────────────────────────
+
+model AssistantConversation {
+  id        String   @id @default(cuid(2))
+  userId    String?
+  /// The cart the conversation acts on (guests have no user yet).
+  cartId    String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user           User?                    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  messages       AssistantMessage[]
+  toolCalls      AssistantToolCall[]
+  pendingActions PendingAssistantAction[]
+
+  @@index([userId])
+  @@index([cartId])
+}
+
+model AssistantMessage {
+  id             String               @id @default(cuid(2))
+  conversationId String
+  role           AssistantMessageRole
+  content        String
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+
+  conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+/// Audit log of every tool the model called: what, with which arguments, what came back, how
+/// long it took.
+model AssistantToolCall {
+  id             String   @id @default(cuid(2))
+  conversationId String
+  name           String
+  args           Json
+  resultSummary  String
+  latencyMs      Int
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+/// Something the assistant proposed but may not do on its own: it only happens once the shopper
+/// confirms it in the UI.
+model PendingAssistantAction {
+  id             String                @id @default(cuid(2))
+  cartId         String
+  conversationId String?
+  type           AssistantActionType
+  productId      String
+  quantity       Int
+  status         AssistantActionStatus @default(PENDING)
+  expiresAt      DateTime              @db.Timestamptz(3)
+  resolvedAt     DateTime?             @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+
+  cart         Cart                   @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  conversation AssistantConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  product      Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([cartId, status])
+  @@index([productId])
 }

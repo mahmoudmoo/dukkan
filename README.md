@@ -32,11 +32,16 @@ Requires Node.js 22, pnpm 9 (`corepack enable`) and Docker.
 pnpm install
 cp .env.example .env
 pnpm db:up          # Postgres 16 + pgvector on :5432
+pnpm db:migrate     # apply the committed migrations
+pnpm db:seed        # demo catalog, demo accounts and two past orders (safe to re-run)
 pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 ```
 
 - API: `GET http://localhost:4000/health`, docs at `/docs` outside production.
 - Web: http://localhost:3000/ar (RTL) and http://localhost:3000/en.
+- Demo accounts: `admin@dukkan.test` and `shopper@dukkan.test`, with the passwords set in
+  `SEED_ADMIN_PASSWORD` and `SEED_SHOPPER_PASSWORD` (see `.env.example`).
+- `pnpm db:studio` opens Prisma Studio on the local database.
 
 ## Scripts
 
