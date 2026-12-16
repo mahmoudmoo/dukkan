@@ -28,6 +28,8 @@ describe('validateEnv', () => {
       AUTH_COOKIE_PATH_PREFIX: '/api',
       ADMIN_EMAILS: [],
       GOOGLE_TOKEN_VERIFIER: 'google',
+      BLOB_PROVIDER: 'vercel',
+      BLOB_LOCAL_DIR: '../web/public/uploads',
     });
   });
 
@@ -200,6 +202,37 @@ describe('validateEnv', () => {
           /GOOGLE_TOKEN_VERIFIER: can only be "fake"/,
         );
       }
+    });
+  });
+
+  describe('image storage', () => {
+    it('defaults to Vercel Blob in production and the local fake elsewhere', () => {
+      expect(validateEnv(validEnv).BLOB_PROVIDER).toBe('vercel');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'development' }).BLOB_PROVIDER).toBe('fake');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'test' }).BLOB_PROVIDER).toBe('fake');
+    });
+
+    it('refuses the fake storage in production only', () => {
+      expect(() => validateEnv({ ...validEnv, BLOB_PROVIDER: 'fake' })).toThrow(/BLOB_PROVIDER/);
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'development', BLOB_PROVIDER: 'vercel' })
+          .BLOB_PROVIDER,
+      ).toBe('vercel');
+    });
+
+    it('keeps the Blob token optional and never echoes it', () => {
+      expect(validateEnv(validEnv).BLOB_READ_WRITE_TOKEN).toBeUndefined();
+      expect(
+        validateEnv({ ...validEnv, BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_x' })
+          .BLOB_READ_WRITE_TOKEN,
+      ).toBe('vercel_blob_rw_x');
+      const invalid = {
+        ...validEnv,
+        BLOB_PROVIDER: 'fake',
+        BLOB_READ_WRITE_TOKEN: 'vercel_blob_rw_secret',
+      };
+      expect(() => validateEnv(invalid)).toThrow(/BLOB_PROVIDER/);
+      expect(() => validateEnv(invalid)).not.toThrow(/vercel_blob_rw_secret/);
     });
   });
 

@@ -111,6 +111,15 @@ export const EnvSchema = z
     // `fake` swaps Google's verifier for a deterministic test double (E2E, local integration).
     // Refused outside NODE_ENV=test below: in production it would accept forged tokens.
     GOOGLE_TOKEN_VERIFIER: z.enum(['google', 'fake']).default('google'),
+    // Where admin product images are stored. `vercel` = Vercel Blob (needs BLOB_READ_WRITE_TOKEN);
+    // `fake` = files on local disk under BLOB_LOCAL_DIR, served by the web app at /uploads (local
+    // development and tests). Defaults to `vercel` in production and `fake` elsewhere.
+    BLOB_PROVIDER: z.enum(['vercel', 'fake']).optional(),
+    // Read-write token of the Vercel Blob store. Optional so a deploy without it still boots:
+    // image upload then answers 503 UPLOADS_DISABLED while the rest of the catalog keeps working.
+    BLOB_READ_WRITE_TOKEN: z.string().trim().min(1).optional(),
+    // Folder the fake storage writes to, relative to the API's working directory (apps/api).
+    BLOB_LOCAL_DIR: z.string().trim().min(1).default('../web/public/uploads'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
@@ -137,9 +146,19 @@ export const EnvSchema = z
         message: 'can only be "fake" when NODE_ENV=test',
       });
     }
+    // The fake storage writes to the function's local disk, which Vercel discards: uploads would
+    // return URLs that never resolve. Production always stores images in Vercel Blob.
+    if (env.NODE_ENV === 'production' && env.BLOB_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BLOB_PROVIDER'],
+        message: 'cannot be "fake" when NODE_ENV=production',
+      });
+    }
   })
-  .transform(({ APP_VERSION, VERCEL_GIT_COMMIT_SHA, VERCEL, ...env }) => ({
+  .transform(({ APP_VERSION, VERCEL_GIT_COMMIT_SHA, VERCEL, BLOB_PROVIDER, ...env }) => ({
     ...env,
+    BLOB_PROVIDER: BLOB_PROVIDER ?? (env.NODE_ENV === 'production' ? 'vercel' : 'fake'),
     TRUST_PROXY: VERCEL === '1',
     // Undefined locally: /health then falls back to the package version.
     APP_VERSION: APP_VERSION ?? VERCEL_GIT_COMMIT_SHA,

@@ -42,7 +42,8 @@
   "pnpm": {
     "overrides": {
       "next>postcss": "^8.5.18",
-      "@prisma/config>effect": "^3.22.1"
+      "@prisma/config>effect": "^3.22.1",
+      "@vercel/cli-config>zod": "^4.6.6"
     }
   }
 }

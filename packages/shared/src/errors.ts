@@ -30,6 +30,14 @@ export const ErrorCode = {
   GOOGLE_EMAIL_UNVERIFIED: 'GOOGLE_EMAIL_UNVERIFIED',
   /** 503: this deployment has no Google client id configured, so Google sign-in is off. */
   GOOGLE_SIGN_IN_DISABLED: 'GOOGLE_SIGN_IN_DISABLED',
+  /** 409: no free product slug could be reserved (concurrent creates); retry the request. */
+  SLUG_TAKEN: 'SLUG_TAKEN',
+  /** 413: an uploaded file is larger than the endpoint accepts (2 MB for product images). */
+  FILE_TOO_LARGE: 'FILE_TOO_LARGE',
+  /** 415: the uploaded bytes are not a JPEG, PNG or WebP image, whatever the file name says. */
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  /** 503: this deployment has no image storage configured (no Blob token), so uploads are off. */
+  UPLOADS_DISABLED: 'UPLOADS_DISABLED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

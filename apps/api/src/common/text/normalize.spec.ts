@@ -1,4 +1,4 @@
-import { buildSearchText, normalizeText, slugify } from './normalize';
+import { buildSearchText, normalizeText, slugify, trimHyphens } from './normalize';
 
 describe('normalizeText', () => {
   it.each([
@@ -67,5 +67,25 @@ describe('slugify', () => {
 
   it('returns an empty slug when nothing ASCII is left', () => {
     expect(slugify('مطحنة')).toBe('');
+  });
+});
+
+describe('trimHyphens', () => {
+  it.each([
+    ['--mat--', 'mat'],
+    ['yoga-mat', 'yoga-mat'],
+    ['---', ''],
+    ['', ''],
+  ])('%j → %j', (input, expected) => {
+    expect(trimHyphens(input)).toBe(expected);
+  });
+
+  it('stays linear on a long run of hyphens', () => {
+    const input = `${'-'.repeat(100_000)}x${'-'.repeat(100_000)}`;
+    const started = performance.now();
+
+    expect(trimHyphens(input)).toBe('x');
+    expect(slugify(`${'-'.repeat(100_000)}!`)).toBe('');
+    expect(performance.now() - started).toBeLessThan(500);
   });
 });
