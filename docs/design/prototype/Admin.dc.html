@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>Dukkan admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F3FD}
+a{color:#D4380F;text-decoration:none}a:hover{color:#0A403C}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+.dk-h{font-family:'Cairo','IBM Plex Sans Arabic',system-ui,sans-serif}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;background:#FFFFFF;border:1px solid #E4DEF5;border-radius:14px}
+.t th,.t td{padding:12px 14px;border-bottom:1px solid #EEE8FF;text-align:start;vertical-align:middle}
+.t th{font-size:12px;color:#5B4F7A;font-weight:700;background:#F6F3FD}
+.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div dir="{{dir}}" lang="{{lang}}" style="min-height:1000px;background:#F6F3FD;color:#1A1033;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;font-size:15px;line-height:1.5;display:flex;flex-wrap:wrap">
+
+<nav style="flex:1 1 230px;max-width:100%;background:#24125F;color:#FFFFFF;padding:22px 16px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 18px">
+<span class="dk-h" style="width:38px;height:38px;border-radius:12px;background:#FFC83D;color:#24125F;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:21px;transform:rotate(-6deg)">د</span>
+<span style="display:flex;flex-direction:column"><span class="dk-h" style="font-weight:700;font-size:18px">{{t.brand}}</span><span style="font-size:12px;color:#CFC6F2">{{t.adminLabel}}</span></span>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="3">
+<button onClick="{{n.go}}" style="text-align:start;border:0;border-radius:10px;padding:11px 14px;min-height:44px;font-weight:600;background:{{n.bg}};color:{{n.fg}};display:flex;align-items:center;gap:10px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.icon}}"></path></svg>{{n.label}}</button>
+</sc-for>
+<div style="flex:1"></div>
+<button onClick="{{toggleLang}}" style="text-align:start;border:1px solid #5A4A9A;border-radius:10px;padding:10px 14px;background:transparent;color:#FFFFFF;font-weight:600;min-height:44px">{{t.langBtn}}</button>
+<a href="Main.dc.html" style="padding:10px 14px;color:#FFC83D;font-weight:600">{{t.viewStore}}</a>
+</nav>
+
+<main style="flex:999 1 640px;min-width:0;padding:28px 32px 60px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<h1 class="dk-h" style="margin:0;font-size:26px">{{t.overview}}</h1>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div style="background:#FFFFFF;border:1px solid #E4DEF5;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:13px;color:#5B4F7A">{{k.label}}</span>
+<span class="dk-h" style="font-size:30px;font-weight:900;color:#24125F">{{k.value}}</span>
+<span style="font-size:12px;color:#5B4F7A">{{k.note}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h2 class="dk-h" style="margin:0;font-size:19px">{{t.recentOrders}}</h2>
+<button onClick="{{goOrders}}" style="background:none;border:0;color:#D4380F;font-weight:700;padding:8px 0">{{t.seeAll}}</button>
+</div>
+<div style="overflow-x:auto">
+<table class="t" style="min-width:560px">
+<thead><tr><th scope="col" style="width:20%">{{t.orderNo}}</th><th scope="col" style="width:30%">{{t.customer}}</th><th scope="col" style="width:25%">{{t.total}}</th><th scope="col" style="width:25%">{{t.status}}</th></tr></thead>
+<tbody>
+<sc-for list="{{recent}}" as="o" hint-placeholder-count="3">
+<tr><th scope="row" style="font-weight:700">{{o.no}}</th><td>{{o.customer}}</td><td style="font-weight:600">{{o.totalText}}</td><td><span style="border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;background:{{o.bg}};color:{{o.fg}}">{{o.statusText}}</span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{isProducts}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h1 class="dk-h" style="margin:0;font-size:26px">{{t.products}}</h1>
+<button onClick="{{newProduct}}" style="background:#D4380F;color:#FFFFFF;border:0;border-radius:10px;padding:11px 18px;font-weight:700;min-height:44px">{{t.addProduct}}</button>
+</div>
+<p style="margin:0;color:#5B4F7A;font-size:14px">{{t.indexHelp}}</p>
+<div style="overflow-x:auto">
+<table class="t" style="min-width:760px">
+<thead><tr><th scope="col" style="width:34%">{{t.product}}</th><th scope="col" style="width:14%">{{t.category}}</th><th scope="col" style="width:13%">{{t.price}}</th><th scope="col" style="width:10%">{{t.stock}}</th><th scope="col" style="width:17%">{{t.searchIndex}}</th><th scope="col" style="width:12%"><br></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="6">
+<tr>
+<th scope="row"><div style="display:flex;align-items:center;gap:12px"><img src="{{p.img}}" alt="" style="width:48px;height:48px;flex:none;border-radius:12px;object-fit:cover"><span style="display:flex;flex-direction:column"><span style="font-weight:600">{{p.name}}</span><span style="font-size:12px;color:#5B4F7A;font-weight:400">{{p.other}}</span></span></div></th>
+<td>{{p.catName}}</td>
+<td style="font-weight:600">{{p.priceText}}</td>
+<td><span style="color:{{p.stockColor}};font-weight:600">{{p.stock}}</span></td>
+<td><span style="display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;background:{{p.idxBg}};color:{{p.idxFg}}"><span style="width:7px;height:7px;border-radius:50%;background:{{p.idxFg}}"></span>{{p.idxText}}</span></td>
+<td><button onClick="{{p.edit}}" style="background:#FFFFFF;border:1px solid #E4DEF5;border-radius:9px;padding:7px 14px;font-weight:600;color:#1A1033;min-height:38px">{{t.edit}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+<sc-if value="{{isEdit}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{goProducts}}" style="align-self:flex-start;background:none;border:0;padding:4px 0;color:#D4380F;font-weight:700">{{t.back}}</button>
+<h1 class="dk-h" style="margin:0;font-size:26px">{{editTitle}}</h1>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<section style="flex:999 1 480px;min-width:0;background:#FFFFFF;border:1px solid #E4DEF5;border-radius:16px;padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="nar" style="font-size:13px;font-weight:600">{{t.nameAr}}</label><input id="nar" dir="rtl" value="{{ed.ar}}" onChange="{{ed.setAr}}" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;min-height:44px;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="nen" style="font-size:13px;font-weight:600">{{t.nameEn}}</label><input id="nen" dir="ltr" value="{{ed.en}}" onChange="{{ed.setEn}}" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;min-height:44px;box-sizing:border-box"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="dar" style="font-size:13px;font-weight:600">{{t.descAr}}</label><textarea id="dar" dir="rtl" rows="3" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;resize:vertical">{{ed.dar}}</textarea></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="den" style="font-size:13px;font-weight:600">{{t.descEn}}</label><textarea id="den" dir="ltr" rows="3" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;resize:vertical">{{ed.den}}</textarea></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="cat" style="font-size:13px;font-weight:600">{{t.category}}</label><select id="cat" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;min-height:44px;background:#FFFFFF"><sc-for list="{{catOptions}}" as="c" hint-placeholder-count="4"><option value="{{c.key}}" selected="{{c.selected}}">{{c.label}}</option></sc-for></select></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<div style="display:flex;flex-direction:column;gap:6px"><label for="pr" style="font-size:13px;font-weight:600">{{t.priceEgp}}</label><input id="pr" inputmode="numeric" value="{{ed.price}}" onChange="{{ed.setPrice}}" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;min-height:44px;box-sizing:border-box;width:100%"></div>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="sk" style="font-size:13px;font-weight:600">{{t.stock}}</label><input id="sk" inputmode="numeric" value="{{ed.stock}}" onChange="{{ed.setStock}}" style="border:1px solid #E4DEF5;border-radius:10px;padding:10px 12px;min-height:44px;box-sizing:border-box;width:100%"></div>
+</div>
+<div style="grid-column:1 / -1;border:2px dashed #E4DEF5;border-radius:12px;padding:20px;display:flex;align-items:center;gap:14px;color:#5B4F7A">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5B4F7A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 16l-5-5-9 9"></path></svg>
+<span style="display:flex;flex-direction:column"><span style="font-weight:600;color:#1A1033">{{t.uploadImg}}</span><span style="font-size:13px">{{t.uploadHint}}</span></span>
+</div>
+<div style="grid-column:1 / -1;display:flex;gap:10px;flex-wrap:wrap">
+<button onClick="{{save}}" style="background:#D4380F;color:#FFFFFF;border:0;border-radius:10px;padding:12px 22px;font-weight:700;min-height:46px">{{t.save}}</button>
+<button onClick="{{goProducts}}" style="background:#FFFFFF;color:#1A1033;border:1px solid #E4DEF5;border-radius:10px;padding:12px 22px;font-weight:600;min-height:46px">{{t.cancel}}</button>
+</div>
+</section>
+<aside style="flex:1 1 260px;background:#EEE8FF;border:0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px">
+<span style="display:flex;align-items:center;gap:8px;font-weight:700;color:#24125F"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>{{t.aiBoxTitle}}</span>
+<span style="font-size:14px;color:#3A3152">{{t.aiBoxBody}}</span>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{isOrders}}" hint-placeholder-val="{{ false }}">
+<h1 class="dk-h" style="margin:0;font-size:26px">{{t.orders}}</h1>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="border-radius:999px;padding:8px 16px;font-weight:600;min-height:40px;border:1px solid {{f.border}};background:{{f.bg}};color:{{f.fg}}">{{f.label}}</button>
+</sc-for>
+</div>
+<div style="overflow-x:auto">
+<table class="t" style="min-width:820px">
+<thead><tr><th scope="col" style="width:13%">{{t.orderNo}}</th><th scope="col" style="width:20%">{{t.customer}}</th><th scope="col" style="width:13%">{{t.date}}</th><th scope="col" style="width:10%">{{t.items}}</th><th scope="col" style="width:14%">{{t.total}}</th><th scope="col" style="width:13%">{{t.status}}</th><th scope="col" style="width:17%">{{t.action}}</th></tr></thead>
+<tbody>
+<sc-for list="{{orderRows}}" as="o" hint-placeholder-count="5">
+<tr><th scope="row" style="font-weight:700">{{o.no}}</th><td>{{o.customer}}</td><td style="color:#5B4F7A">{{o.date}}</td><td>{{o.items}}</td><td style="font-weight:600">{{o.totalText}}</td><td><span style="border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;background:{{o.bg}};color:{{o.fg}}">{{o.statusText}}</span></td>
+<td><sc-if value="{{o.canAdvance}}" hint-placeholder-val="{{ true }}"><button onClick="{{o.advance}}" style="background:#FFFFFF;border:1px solid #E4DEF5;border-radius:9px;padding:7px 12px;font-weight:600;color:#1A1033;min-height:38px">{{o.actionText}}</button></sc-if></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const P = [
+      [1, 'electronics', 'سماعة سبورت بودز برو', 'Sport Buds Pro', 1299, 34], [2, 'electronics', 'سماعة عازلة للضوضاء', 'Noise-Cancelling Headphones', 3450, 8],
+      [3, 'electronics', 'ساعة ذكية فيت', 'Fit Smart Watch', 2199, 15], [4, 'sports', 'جزمة جري إير', 'Air Running Shoes', 1850, 22],
+      [5, 'sports', 'مات يوجا', 'Yoga Mat', 450, 40], [6, 'sports', 'زمزمية ستانلس', 'Steel Water Bottle', 320, 3],
+      [7, 'fashion', 'هودي قطن', 'Cotton Hoodie', 899, 27], [8, 'fashion', 'شنطة ضهر جلد', 'Leather Backpack', 1650, 0],
+      [9, 'home', 'مطحنة قهوة', 'Coffee Grinder', 1100, 12], [10, 'home', 'أباجورة مكتب LED', 'LED Desk Lamp', 680, 19]
+    ].map(r => ({ id: r[0], cat: r[1], ar: r[2], en: r[3], price: r[4], stock: r[5], idx: 'ok', dar: '', den: '' }));
+    this.state = {
+      lang: 'ar', screen: 'overview', filter: 'all', products: P, editId: null, draft: null,
+      orders: [
+        { no: 'DK-1042', customer: 'منى سامي', customerEn: 'Mona Samy', date: '2026-12-16', items: 2, total: 2198, status: 'new' },
+        { no: 'DK-1041', customer: 'محمود أحمد', customerEn: 'Mahmoud Ahmed', date: '2026-12-14', items: 2, total: 2149, status: 'shipped' },
+        { no: 'DK-1040', customer: 'كريم عادل', customerEn: 'Karim Adel', date: '2026-12-13', items: 1, total: 3450, status: 'new' },
+        { no: 'DK-1039', customer: 'سارة حسن', customerEn: 'Sara Hassan', date: '2026-12-11', items: 3, total: 1650, status: 'delivered' },
+        { no: 'DK-1038', customer: 'محمود أحمد', customerEn: 'Mahmoud Ahmed', date: '2026-12-09', items: 1, total: 1850, status: 'delivered' }
+      ]
+    };
+  }
+  renderVals() {
+    const st = this.state, lang = st.lang, ar = lang === 'ar';
+    const C = {
+      electronics: { ar: 'إلكترونيات', en: 'Electronics', tint: '#BFEFE3', img: '/_blob/91d922e75e1044c4cdaa3e539395af03', ink: '#0F5E59', icon: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3.5v6H4zM16.5 15H20v6h-3.5z' },
+      sports: { ar: 'رياضة', en: 'Sports', tint: '#FFE08A', img: '/_blob/91ceb949c8d40e703493bb5a6c1b2134', ink: '#8A5A12', icon: 'M2.5 17.5h19V15l-6.5-2-3-5H7.5L4 12.5l-1.5 1zM2.5 17.5v2.5h19v-2.5M9 10.5h2M10 12.5h2' },
+      fashion: { ar: 'موضة', en: 'Fashion', tint: '#FFCDBE', img: '/_blob/facf0e6b6225fc0d07e4ef696a0887d8', ink: '#5B3F7A', icon: 'M8.5 3L12 5.5 15.5 3 21 6.5l-2.5 4-2-1V21h-9V9.5l-2 1-2.5-4z' },
+      home: { ar: 'البيت', en: 'Home', tint: '#DCD2FF', img: '/_blob/c053791df8f5d4d8c044e4f8cd71e18e', ink: '#5E5340', icon: 'M8.5 3h7l3.5 8.5H5zM12 11.5V19M8 21h8' }
+    };
+    const T = {
+      ar: { brand: 'دكّان', adminLabel: 'لوحة الإدارة', langBtn: 'English', viewStore: 'شوف المتجر ←', overview: 'نظرة عامة', products: 'المنتجات', orders: 'الطلبات',
+        k1: 'طلبات النهارده', k1n: '2 لسه جداد', k2: 'مبيعات الأسبوع', k2n: 'آخر 7 أيام', k3: 'منتجات', k3n: '1 خلصان من المخزن', k4: 'محادثات المساعد', k4n: '11 منها خلصت بإضافة للسلة',
+        recentOrders: 'أحدث الطلبات', seeAll: 'كل الطلبات ←', orderNo: 'رقم الطلب', customer: 'العميل', total: 'الإجمالي', status: 'الحالة', date: 'التاريخ', items: 'منتجات', action: 'إجراء',
+        addProduct: '+ منتج جديد', indexHelp: 'كل منتج بيتعمله embedding لوحده لما يتحفظ، عشان يظهر في البحث بالمعنى وفي ترشيحات المساعد.', product: 'المنتج', category: 'القسم', price: 'السعر', stock: 'المخزون', searchIndex: 'البحث الذكي', edit: 'تعديل',
+        idxOk: 'متفهرس', idxRun: 'بيتفهرس…', back: '→ رجوع للمنتجات', editTitle: 'تعديل منتج', newTitle: 'منتج جديد', nameAr: 'الاسم بالعربي', nameEn: 'الاسم بالإنجليزي', descAr: 'الوصف بالعربي', descEn: 'الوصف بالإنجليزي', priceEgp: 'السعر (ج.م)',
+        uploadImg: 'صورة المنتج', uploadHint: 'اسحب صورة هنا أو اختار من الجهاز (PNG/JPG، أقصى 2MB)', save: 'احفظ', cancel: 'إلغاء', aiBoxTitle: 'البحث الذكي', aiBoxBody: 'لما تحفظ، بنعمل embedding للاسم والوصف باللغتين، فالعميل يلاقي المنتج حتى لو كتب كلام مختلف عن الاسم.',
+        all: 'الكل', st_new: 'جديد', st_shipped: 'اتشحن', st_delivered: 'اتسلّم', toShipped: 'علّم إنه اتشحن', toDelivered: 'علّم إنه اتسلّم' },
+      en: { brand: 'Dukkan', adminLabel: 'Admin', langBtn: 'عربي', viewStore: 'View store →', overview: 'Overview', products: 'Products', orders: 'Orders',
+        k1: 'Orders today', k1n: '2 still new', k2: 'Sales this week', k2n: 'Last 7 days', k3: 'Products', k3n: '1 out of stock', k4: 'Assistant chats', k4n: '11 ended with an add to cart',
+        recentOrders: 'Recent orders', seeAll: 'All orders →', orderNo: 'Order', customer: 'Customer', total: 'Total', status: 'Status', date: 'Date', items: 'Items', action: 'Action',
+        addProduct: '+ New product', indexHelp: 'Every product gets an embedding automatically when saved, so it shows up in semantic search and in the assistant’s picks.', product: 'Product', category: 'Category', price: 'Price', stock: 'Stock', searchIndex: 'Smart search', edit: 'Edit',
+        idxOk: 'Indexed', idxRun: 'Indexing…', back: '← Back to products', editTitle: 'Edit product', newTitle: 'New product', nameAr: 'Name (Arabic)', nameEn: 'Name (English)', descAr: 'Description (Arabic)', descEn: 'Description (English)', priceEgp: 'Price (EGP)',
+        uploadImg: 'Product image', uploadHint: 'Drop an image here or choose a file (PNG/JPG, max 2MB)', save: 'Save', cancel: 'Cancel', aiBoxTitle: 'Smart search', aiBoxBody: 'On save we embed the name and description in both languages, so shoppers find the product even when they use different words.',
+        all: 'All', st_new: 'New', st_shipped: 'Shipped', st_delivered: 'Delivered', toShipped: 'Mark shipped', toDelivered: 'Mark delivered' }
+    };
+    const t = T[lang];
+    const money = n => ar ? n.toLocaleString('en-US') + ' ج.م' : 'EGP ' + n.toLocaleString('en-US');
+    const go = s => this.setState({ screen: s });
+    const icons = { overview: 'M4 13h6V4H4zM14 20h6v-9h-6zM14 4v3h6V4zM4 20h6v-3H4z', products: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10', orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' };
+    const nav = ['overview', 'products', 'orders'].map(k => { const on = st.screen === k || (k === 'products' && st.screen === 'edit'); return { label: t[k], icon: icons[k], go: () => go(k), bg: on ? '#FFC83D' : 'transparent', fg: on ? '#24125F' : '#E6E0FF' }; });
+    const sc = { new: ['#EEE8FF', '#24125F'], shipped: ['#FFF0C2', '#6B4A00'], delivered: ['#DDF7F0', '#0B6B53'] };
+    const ov = o => ({ no: o.no, customer: ar ? o.customer : o.customerEn, date: o.date, items: o.items, totalText: money(o.total), statusText: t['st_' + o.status], bg: sc[o.status][0], fg: sc[o.status][1],
+      canAdvance: o.status !== 'delivered', actionText: o.status === 'new' ? t.toShipped : t.toDelivered,
+      advance: () => this.setState({ orders: this.state.orders.map(x => x.no === o.no ? Object.assign({}, x, { status: x.status === 'new' ? 'shipped' : 'delivered' }) : x) }) });
+    const weekSales = st.orders.reduce((s, o) => s + o.total, 0);
+    const kpis = [
+      { label: t.k1, value: String(st.orders.filter(o => o.date === '2026-12-16').length), note: t.k1n },
+      { label: t.k2, value: money(weekSales), note: t.k2n },
+      { label: t.k3, value: String(st.products.length), note: t.k3n },
+      { label: t.k4, value: '36', note: t.k4n }
+    ];
+    const B = {"1":"0b4983625c177bd5012c902c3e28cdfd","2":"91d922e75e1044c4cdaa3e539395af03","3":"1be1386e826eac7b8019fb18bf97e664","4":"91ceb949c8d40e703493bb5a6c1b2134","5":"9bbd166bb18f3620de1766d08ec3497b","6":"7129c28bbda32ce0aafb283881cb6edf","7":"facf0e6b6225fc0d07e4ef696a0887d8","8":"8fb9d3c513524d8e9e54a297211b2e01","9":"c053791df8f5d4d8c044e4f8cd71e18e","10":"d172112f044442efe1724efde065b2c2"};
+    const rows = st.products.map(p => ({ img: B[p.id] ? '/_blob/' + B[p.id] : C[p.cat].img, name: p[lang], other: ar ? p.en : p.ar, catName: C[p.cat][lang], tint: C[p.cat].tint, ink: C[p.cat].ink, icon: C[p.cat].icon, priceText: money(p.price),
+      stock: p.stock, stockColor: p.stock === 0 ? '#A23B2A' : p.stock < 5 ? '#7A5410' : '#1A1033',
+      idxText: p.idx === 'ok' ? t.idxOk : t.idxRun, idxBg: p.idx === 'ok' ? '#DDF7F0' : '#FFF0C2', idxFg: p.idx === 'ok' ? '#0B6B53' : '#6B4A00',
+      edit: () => this.setState({ screen: 'edit', editId: p.id, draft: Object.assign({}, p) }) }));
+    const d = st.draft || { ar: '', en: '', price: '', stock: '', cat: 'electronics', dar: '', den: '' };
+    const setD = k => e => this.setState({ draft: Object.assign({}, this.state.draft, { [k]: e.target.value }) });
+    const save = () => {
+      const dr = this.state.draft; const id = this.state.editId || (Math.max.apply(null, this.state.products.map(p => p.id)) + 1);
+      const item = Object.assign({}, dr, { id, price: parseInt(dr.price, 10) || 0, stock: parseInt(dr.stock, 10) || 0, idx: 'run', ar: dr.ar || 'منتج جديد', en: dr.en || 'New product' });
+      const exists = this.state.products.some(p => p.id === id);
+      const products = exists ? this.state.products.map(p => p.id === id ? item : p) : [item].concat(this.state.products);
+      this.setState({ products, screen: 'products' });
+      setTimeout(() => this.setState({ products: this.state.products.map(p => p.id === id ? Object.assign({}, p, { idx: 'ok' }) : p) }), 2200);
+    };
+    const filtered = st.orders.filter(o => st.filter === 'all' || o.status === st.filter);
+    const pill = (on, label, pick) => ({ on: on ? 'true' : 'false', label, pick, bg: on ? '#24125F' : '#FFFFFF', fg: on ? '#FFFFFF' : '#24125F', border: on ? '#24125F' : '#E4DEF5' });
+    return {
+      t, lang, dir: ar ? 'rtl' : 'ltr', nav, toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }),
+      isOverview: st.screen === 'overview', isProducts: st.screen === 'products', isEdit: st.screen === 'edit', isOrders: st.screen === 'orders',
+      kpis, recent: st.orders.slice(0, 3).map(ov), goOrders: () => go('orders'), goProducts: () => go('products'),
+      rows, newProduct: () => this.setState({ screen: 'edit', editId: null, draft: { ar: '', en: '', price: '', stock: '', cat: 'electronics', dar: '', den: '' } }),
+      editTitle: st.editId ? t.editTitle : t.newTitle,
+      ed: { ar: d.ar, en: d.en, price: String(d.price), stock: String(d.stock), dar: d.dar, den: d.den, setAr: setD('ar'), setEn: setD('en'), setPrice: setD('price'), setStock: setD('stock') },
+      catOptions: Object.keys(C).map(k => ({ key: k, label: C[k][lang], selected: d.cat === k })), save,
+      filters: [pill(st.filter === 'all', t.all, () => this.setState({ filter: 'all' }))].concat(['new', 'shipped', 'delivered'].map(s => pill(st.filter === s, t['st_' + s], () => this.setState({ filter: s })))),
+      orderRows: filtered.map(ov)
+    };
+  }
+}
+</script>
+</body>
+</html>
