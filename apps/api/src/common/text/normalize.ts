@@ -49,15 +49,34 @@ export function buildSearchText(parts: {
   );
 }
 
+const HYPHEN = 0x2d;
+
 /**
  * URL slug from an English name: "Power Bank 20,000mAh" → "power-bank-20-000mah". Only ASCII
  * letters and digits survive, so a slug is always safe in a URL path.
  */
 export function slugify(input: string): string {
-  return input
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+  return trimHyphens(
+    input
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-'),
+  );
+}
+
+/**
+ * Drops leading and trailing hyphens. A loop rather than `/-+$/`, whose backtracking is
+ * quadratic on long runs of hyphens (ReDoS on user-provided names and search queries).
+ */
+export function trimHyphens(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) === HYPHEN) {
+    start += 1;
+  }
+  while (end > start && value.charCodeAt(end - 1) === HYPHEN) {
+    end -= 1;
+  }
+  return value.slice(start, end);
 }

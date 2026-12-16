@@ -1,4 +1,4 @@
-import { slugify } from '../common/text/normalize';
+import { slugify, trimHyphens } from '../common/text/normalize';
 
 /** Used when a name has no ASCII letters or digits at all (e.g. an emoji-only English name). */
 const FALLBACK_SLUG = 'product';
@@ -7,7 +7,7 @@ const MAX_BASE_LENGTH = 80;
 
 /** The slug a product named `nameEn` starts from: `"Power Bank 20,000mAh"` → `power-bank-20-000mah`. */
 export function baseSlug(nameEn: string): string {
-  const slug = slugify(nameEn).slice(0, MAX_BASE_LENGTH).replace(/-+$/, '');
+  const slug = trimHyphens(slugify(nameEn).slice(0, MAX_BASE_LENGTH));
   return slug === '' ? FALLBACK_SLUG : slug;
 }
 
