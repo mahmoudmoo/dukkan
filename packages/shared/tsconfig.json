@@ -1,0 +1,8 @@
+{
+  "extends": "@dukkan/config/tsconfig/node.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "types": []
+  },
+  "include": ["src", "tsup.config.ts", "vitest.config.ts", "eslint.config.mjs"]
+}

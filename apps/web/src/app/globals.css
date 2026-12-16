@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Dukkan design tokens (approved prototype, docs/design). Indigo ink, red-orange primary,
+ * yellow and mint accents on a lilac wash; generous radii (14 px controls, 20 px cards, 28 px
+ * sheets). Primary #D4380F on white is 4.8:1 (WCAG AA for text and controls).
+ */
+:root {
+  --radius: 0.875rem;
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --background: #ffffff;
+  --foreground: #24125f;
+  --muted: #eee8ff;
+  --muted-foreground: #4b3f7a;
+  --primary: #d4380f;
+  --primary-hover: #b02e0c;
+  --primary-foreground: #ffffff;
+  --primary-soft: #fde4dc;
+  --accent-yellow: #ffc83d;
+  --accent-mint: #19c2a0;
+  --lilac: #eee8ff;
+  --indigo: #24125f;
+  --danger: #c81e1e;
+  --danger-hover: #a51818;
+  --success: #0b7a64;
+  --success-soft: #d6f5ee;
+  --warning: #8a5a00;
+  --warning-soft: #fff3cf;
+  --border: #ddd5f5;
+  --ring: #d4380f;
+  --font-stack: var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-display-stack:
+    var(--font-cairo), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--font-stack);
+  --font-display: var(--font-display-stack);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-accent-yellow: var(--accent-yellow);
+  --color-accent-mint: var(--accent-mint);
+  --color-lilac: var(--lilac);
+  --color-indigo: var(--indigo);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-sheet);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+}
