@@ -19,6 +19,7 @@ Template:
 ## Consequences
 ```
 
-| ADR                                | Decision                             |
-| ---------------------------------- | ------------------------------------ |
-| [0001](0001-monorepo-and-stack.md) | Monorepo and stack reused from Mawid |
+| ADR                                            | Decision                                      |
+| ---------------------------------------------- | --------------------------------------------- |
+| [0001](0001-monorepo-and-stack.md)             | Monorepo and stack reused from Mawid          |
+| [0002](0002-bundle-api-function-for-vercel.md) | Bundle the API's Vercel function with esbuild |
