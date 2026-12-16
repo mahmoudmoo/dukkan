@@ -53,6 +53,7 @@ pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 
 - [Engineering Standards](docs/ENGINEERING.md) — the rules every change follows
 - [Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr)
+- [CI and branch protection](docs/ci.md)
 - [CLAUDE.md](CLAUDE.md) — how AI agents (and humans) work in this repo
 
 ## License
