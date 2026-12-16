@@ -37,6 +37,7 @@ export {
   AdminProductListQuerySchema,
   AdminProductPageSchema,
   AdminProductSchema,
+  CategoryListSchema,
   CategorySchema,
   compareAtIsValid,
   discountPercent,

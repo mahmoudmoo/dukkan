@@ -48,6 +48,9 @@ export const CategorySchema = z.object({
 });
 export type Category = z.infer<typeof CategorySchema>;
 
+/** `GET /categories`. */
+export const CategoryListSchema = z.array(CategorySchema);
+
 /** Query of `GET /products`. Unknown keys are stripped; a bad value is a 400, never ignored. */
 export const ProductListQuerySchema = z.object({
   category: SlugSchema.optional(),

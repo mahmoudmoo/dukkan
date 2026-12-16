@@ -20,8 +20,29 @@
       "title": "Dukkan — a store you can just talk to",
       "description": "Find what you mean, not just what you type: semantic search and an AI shopping assistant for an Egyptian store."
     },
-    "title": "Dukkan — coming soon",
-    "subtitle": "A store with search that understands what you mean, and an assistant that shops with you."
+    "hero": {
+      "tag": "New: AI shopping assistant",
+      "title": "Say what you need. Dukkan gets it.",
+      "subtitle": "Search that understands meaning, not just words, in Arabic and English. And an AI assistant that recommends the right products and only adds to your cart after you say yes.",
+      "ask": "Chat with the assistant",
+      "browse": "Browse all products"
+    },
+    "worlds": {
+      "label": "Shop by occasion",
+      "gymTitle": "Gym world",
+      "gymSubtitle": "Everything for your workout",
+      "coffeeTitle": "Coffee corner",
+      "coffeeSubtitle": "For your home and loved ones"
+    },
+    "tryMeaning": {
+      "label": "Try searching by meaning",
+      "hint": "No product is called “something for the gym”, but search gets what you mean.",
+      "example1": "something for the gym",
+      "example2": "gift for a coffee lover",
+      "example3": "هودي مريح"
+    },
+    "categoriesHeading": "Categories",
+    "featured": "Featured products"
   },
   "store": {
     "promo": "Free shipping on orders over EGP 1,500 · Dukkan search understands meaning",
@@ -60,6 +81,44 @@
     },
     "assistant": {
       "ask": "Ask the assistant"
+    }
+  },
+  "catalog": {
+    "productCount": "{count, plural, =0 {No products} one {1 product} other {{n} products}}",
+    "comingSoon": "Coming soon",
+    "addToCart": "Add to cart",
+    "addToCartSoon": "Adding to the cart arrives soon.",
+    "assistantSoon": "The assistant arrives soon.",
+    "discount": "{percent}% off",
+    "wasPrice": "Was {price}",
+    "empty": "No products here yet.",
+    "emptyFiltered": "No products in this price range. Try another one.",
+    "errorTitle": "We could not load the products.",
+    "errorHint": "Check your connection and try again.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more products…",
+    "loadMoreError": "We could not load more products.",
+    "price": {
+      "label": "Price",
+      "any": "Any price",
+      "u1000": "Under 1,000",
+      "u2000": "Under 2,000"
+    },
+    "category": {
+      "metaDescription": "{name} at Dukkan: {count} products, with prices in Egyptian pounds."
+    },
+    "product": {
+      "back": "Back to {category}",
+      "inStock": "In stock",
+      "lowStock": "Only {n} left",
+      "outOfStock": "Out of stock",
+      "quantity": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "askAbout": "Ask the assistant about this",
+      "similar": "Similar products",
+      "similarEmpty": "No similar products yet.",
+      "notFoundTitle": "Product not found"
     }
   },
   "search": {
