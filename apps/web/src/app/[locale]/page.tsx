@@ -70,6 +70,8 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
       <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
         <h1 className="font-display text-indigo text-4xl font-black sm:text-5xl">{t('title')}</h1>
         <p className="text-muted-foreground max-w-xl text-lg">{t('subtitle')}</p>
+        {/* DELIBERATELY BROKEN (DUK-4 trace demo, reverted in the next commit): fails axe color-contrast. */}
+        <p className="text-[#e5e5e5]">{t('subtitle')}</p>
       </main>
     </div>
   );
