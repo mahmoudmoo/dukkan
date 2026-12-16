@@ -102,5 +102,15 @@ workflow reports blocks every merge.
 
 ## Proving the gates fail
 
-_Filled in on the DUK-2 pull request: links to runs where a temporary lint error and a temporary
-failing unit test turned CI red, and the fix turned it green._
+Each gate was shown to turn CI red on the DUK-2 pull request (#2) with a temporary change that was
+reverted before merge:
+
+| Gate              | Temporary change                                                          | Red job    | Run                                                                          |
+| ----------------- | ------------------------------------------------------------------------- | ---------- | ---------------------------------------------------------------------------- |
+| Lint              | an unused variable in `apps/api/gate-proof.mjs` (ESLint `no-unused-vars`) | `lint`     | [49862251128](https://github.com/mahmoudmoo/dukkan/actions/runs/49862251128) |
+| Failing unit test | `apps/api/src/gate-proof.spec.ts` expecting `1 + 1` to be `3`             | `unit`     | [49862591770](https://github.com/mahmoudmoo/dukkan/actions/runs/49862591770) |
+| PR title          | PR title without `[DUK-n]`                                                | `pr-title` | [49862889077](https://github.com/mahmoudmoo/dukkan/actions/runs/49862889077) |
+
+With the changes removed and the title restored, every job went green again
+([CI 49862910352](https://github.com/mahmoudmoo/dukkan/actions/runs/49862910352),
+[PR title 49863065224](https://github.com/mahmoudmoo/dukkan/actions/runs/49863065224)).
