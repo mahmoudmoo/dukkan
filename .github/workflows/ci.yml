@@ -174,6 +174,8 @@ jobs:
           turbo-cache-key: build
       # Production builds of shared, api and web.
       - run: pnpm build
+      # The API ships to Vercel as one bundled function (docs/adr/0002); prove that bundle boots.
+      - run: pnpm --filter @dukkan/api smoke:function
 
   security:
     name: security
