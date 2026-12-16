@@ -17,6 +17,9 @@ test('the accessibility check catches low-contrast text', async ({
   a11y,
 }) => {
   await homePage.goto();
+  // Inject only once React has hydrated and the page has settled, and outside the React tree
+  // (straight into <body>), so a re-render cannot drop the paragraph before axe sees it.
+  await page.waitForLoadState('networkidle');
   // The e2e project has no DOM types, so the injection runs as a script string; the copy goes
   // in as JSON, never as markup.
   const copy = JSON.stringify(message(lang, 'home.subtitle'));
@@ -26,7 +29,7 @@ test('the accessibility check catches low-contrast text', async ({
     paragraph.textContent = ${copy};
     paragraph.style.color = '#e5e5e5';
     paragraph.style.backgroundColor = '#ffffff';
-    document.querySelector('main').append(paragraph);
+    document.body.append(paragraph);
   }`);
   await expect(page.locator(`#${GUARD_ID}`)).toBeVisible();
 
