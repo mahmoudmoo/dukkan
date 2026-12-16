@@ -1,6 +1,7 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 
 import { apiBaseUrl } from './src/lib/api-url';
+import { BLOB_HOST_SUFFIX } from './src/lib/catalog/image';
 
 import type { NextConfig } from 'next';
 
@@ -53,6 +54,14 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  /**
+   * Product photos go through Next's image optimizer, so the browser only ever loads them from
+   * this origin (`img-src 'self'` above stays as is). The optimizer fetches seed photos from
+   * `public/` and admin uploads from Vercel Blob public stores, and nothing else.
+   */
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: `*${BLOB_HOST_SUFFIX}` }],
+  },
   /**
    * Same-origin API proxy: the browser calls `/api/*` on the web origin and Next forwards it to
    * the API. Web and API are different sites in production (`*.vercel.app` is a public suffix),

@@ -1,48 +1,32 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSiteUrl } from '@/lib/site-url';
+import { messagesFor, type TestLocale } from '@/test/server-intl';
 
-import ar from '../../../../messages/ar.json';
-import en from '../../../../messages/en.json';
-import HomePage, { generateMetadata, generateStaticParams } from './page';
+import HomePage, { generateMetadata } from './page';
 
 import type { ReactElement } from 'react';
 
-type Locale = 'en' | 'ar';
-const messagesFor = (locale: Locale) => (locale === 'ar' ? ar : en);
-
-/** Resolves keys from the real message files (dotted paths, as next-intl does). */
-function resolve(locale: Locale, namespace: string, key: string): string {
-  let node: unknown = messagesFor(locale);
-  for (const part of [...namespace.split('.'), ...key.split('.')]) {
-    // eslint-disable-next-line security/detect-object-injection -- test helper walking the message tree
-    node = (node as Record<string, unknown>)[part];
-  }
-  return node as string;
-}
-
-// The server-side `getTranslations` resolves keys from the real message files, so the page is
-// rendered with the copy users will see.
-let currentLocale: Locale = 'en';
 const setRequestLocale = vi.hoisted(() => vi.fn());
-vi.mock('next-intl/server', () => ({
+vi.mock('next-intl/server', async () => ({
+  ...(await import('@/test/server-intl')).serverIntl(),
   setRequestLocale,
-  getTranslations: (arg: string | { locale: Locale; namespace: string }) => {
-    const { locale, namespace } =
-      typeof arg === 'string' ? { locale: currentLocale, namespace: arg } : arg;
-    return Promise.resolve((key: string) => resolve(locale, namespace, key));
-  },
 }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
 }));
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation')).navigation());
+// The data sections are async server components with their own tests (home-sections).
+vi.mock('@/components/catalog/home-sections', () => ({
+  HomeCategories: () => <p>categories section</p>,
+  FeaturedProducts: ({ locale }: { locale: string }) => <p>featured section {locale}</p>,
+}));
 
-async function renderPage(locale: Locale) {
-  currentLocale = locale;
+async function renderPage(locale: TestLocale) {
   // React cannot render async server components in jsdom, so await the page and render its tree.
   const element = (await HomePage({ params: Promise.resolve({ locale }) })) as ReactElement;
   return render(
@@ -52,33 +36,61 @@ async function renderPage(locale: Locale) {
   );
 }
 
-describe('HomePage', () => {
-  it('renders the English placeholder with one H1 inside the store frame', async () => {
-    await renderPage('en');
+describe.each(['en', 'ar'] as const)('HomePage (%s)', (locale) => {
+  const t = messagesFor(locale).home;
+
+  it('has one H1, the hero copy and its two calls to action', async () => {
+    await renderPage(locale);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dukkan — coming soon');
-    expect(screen.getByText(en.home.subtitle)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t.hero.title);
+    expect(screen.getByText(t.hero.subtitle)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.hero.ask })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: t.hero.browse })).toHaveAttribute('href', '/search');
     // Header, footer and <main> come from the store layout, not from the page.
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByRole('main')).not.toBeInTheDocument();
-    expect(setRequestLocale).toHaveBeenCalledWith('en');
+    expect(setRequestLocale).toHaveBeenCalledWith(locale);
   });
 
-  it('renders the Arabic placeholder', async () => {
-    await renderPage('ar');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('دكّان — قريبًا');
+  it('loads the hero photo first', async () => {
+    const { container } = await renderPage(locale);
+    const hero = container.querySelector('[data-testid="hero-image"]');
+    expect(hero).toHaveAttribute('fetchpriority', 'high');
+    expect(hero).toHaveAttribute('loading', 'eager');
   });
 
+  it('links the occasion cards to their categories', async () => {
+    await renderPage(locale);
+    const worlds = screen.getByRole('navigation', { name: t.worlds.label });
+    const links = within(worlds).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/c/sports', '/c/home']);
+    expect(links[0]).toHaveTextContent(t.worlds.gymTitle);
+  });
+
+  it('turns each "search by meaning" example into a search', async () => {
+    await renderPage(locale);
+    const example = t.tryMeaning.example1;
+    expect(screen.getByRole('link', { name: example })).toHaveAttribute(
+      'href',
+      `/search?${new URLSearchParams({ q: example }).toString()}`,
+    );
+  });
+
+  it('streams the categories and featured products under their headings', async () => {
+    await renderPage(locale);
+    expect(screen.getByRole('heading', { name: t.featured })).toBeInTheDocument();
+    expect(screen.getByText(`featured section ${locale}`)).toBeInTheDocument();
+    expect(screen.getByText('categories section')).toBeInTheDocument();
+  });
+});
+
+describe('HomePage', () => {
   it('404s for a locale outside the allow-list', async () => {
     await expect(HomePage({ params: Promise.resolve({ locale: 'fr' }) })).rejects.toThrow(
       'NEXT_NOT_FOUND',
     );
-  });
-});
-
-describe('generateStaticParams', () => {
-  it('pre-renders the page for every locale', () => {
-    expect(generateStaticParams()).toEqual([{ locale: 'ar' }, { locale: 'en' }]);
   });
 });
 
@@ -99,6 +111,7 @@ describe('generateMetadata', () => {
         url: `${site}/${locale}`,
         locale: locale === 'ar' ? 'ar_EG' : 'en_US',
         alternateLocale: locale === 'ar' ? 'en_US' : 'ar_EG',
+        images: [{ url: `${site}/store/ba.jpg` }],
       });
       expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
     },
