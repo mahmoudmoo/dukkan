@@ -10,5 +10,8 @@ process.env.NODE_ENV = 'test';
 process.env.CORS_ORIGINS = 'http://localhost:3000, https://dukkan-web-*-mahmoud-ashraf2.vercel.app';
 process.env.APP_VERSION = 'int-test-sha';
 process.env.DATABASE_URL = testDatabaseUrl();
+// Test-only signing key (never a deployed value) and the one account promoted to ADMIN.
+process.env.JWT_ACCESS_SECRET = 'integration-tests-only-jwt-secret-0123456789';
+process.env.ADMIN_EMAILS = 'owner@dukkan.test';
 
 export {};

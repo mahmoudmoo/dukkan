@@ -85,16 +85,20 @@ local default.
 
 ### Vercel — `dukkan-api` (Production; mark secrets _Sensitive_)
 
-| Variable                                         | Value / notes                                                                                                         |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                                       | `production`                                                                                                          |
-| `LOG_LEVEL`                                      | `info`                                                                                                                |
-| `DATABASE_URL`                                   | **Secret.** Neon **pooled** connection string. The app never uses the direct URL.                                     |
-| `CORS_ORIGINS`                                   | `https://dukkan-web.vercel.app` (the web origin). Exact origins only.                                                 |
-| `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before a retryable 503 `SERVICE_BUSY`. |
-| `APP_VERSION`                                    | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`).                            |
+| Variable                                         | Value / notes                                                                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                                       | `production`                                                                                                                                                |
+| `LOG_LEVEL`                                      | `info`                                                                                                                                                      |
+| `DATABASE_URL`                                   | **Secret.** Neon **pooled** connection string. The app never uses the direct URL.                                                                           |
+| `CORS_ORIGINS`                                   | `https://dukkan-web.vercel.app` (the web origin). Exact origins only.                                                                                       |
+| `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before a retryable 503 `SERVICE_BUSY`.                                       |
+| `APP_VERSION`                                    | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`).                                                                  |
+| `JWT_ACCESS_SECRET`                              | **Secret.** Signs session tokens. Generate with `openssl rand -base64 48`; at least 32 characters.                                                          |
+| `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses. |
+| `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                           |
+| `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                         |
 
-Later issues add their variables here when they land: auth secrets (DUK-6), `GEMINI_API_KEY` (DUK-14),
+Later issues add their variables here when they land: `GEMINI_API_KEY` (DUK-14),
 `BLOB_READ_WRITE_TOKEN` (DUK-8), `CRON_SECRET` (DUK-22). `VERCEL=1` is set by Vercel and makes the API
 trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.
 
@@ -140,7 +144,9 @@ as the entrypoint. Why: [ADR 0002](adr/0002-bundle-api-function-for-vercel.md).
 
 Web and API are different sites (`vercel.app` is on the Public Suffix List), so the web app proxies
 `/api/*` → API (`rewrites` in `apps/web/next.config.ts`). The browser only talks to the web origin and
-session cookies (DUK-6) are first-party there.
+session cookies are first-party there. The refresh cookie is scoped to `/api/auth`, the path the
+browser sees through the proxy (`AUTH_COOKIE_PATH_PREFIX`, default `/api`). Design:
+[ADR 0003](adr/0003-cookie-sessions-and-google-sign-in.md).
 
 ## Rollback
 
@@ -162,6 +168,11 @@ on `main`.
 2. **Vercel token:** create a new token, update `VERCEL_TOKEN`, run the Deploy workflow once, then
    delete the old token.
 3. **Seed passwords:** they only matter when seeding. Changing them does not change existing accounts.
+4. **`JWT_ACCESS_SECRET`:** copy the current value into `JWT_ACCESS_SECRET_PREVIOUS`, set a new
+   `JWT_ACCESS_SECRET`, redeploy. Tokens signed with either key are accepted, so nobody is signed
+   out. After 15 minutes (one access-token lifetime) delete `JWT_ACCESS_SECRET_PREVIOUS` and redeploy.
+   If the old secret leaked, skip the overlap: everyone's access token dies at once and is renewed by
+   the refresh cookie, which the JWT secret does not sign.
 
 If a secret leaked into Git history: rotate it first; gitleaks in CI blocks new leaks.
 

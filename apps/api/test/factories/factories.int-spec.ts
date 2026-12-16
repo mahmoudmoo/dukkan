@@ -1,10 +1,12 @@
 import {
   addCartItem,
   createAdmin,
+  createAuthIdentity,
   createCart,
   createCategory,
   createOrder,
   createProduct,
+  createRefreshToken,
   createUser,
   EMBEDDING_DIMENSIONS,
   fakeEmbedding,
@@ -17,6 +19,8 @@ describe('test factories (integration)', () => {
   it('create valid, related rows for every factory', async () => {
     const customer = await createUser(db.prisma);
     const admin = await createAdmin(db.prisma);
+    const identity = await createAuthIdentity(db.prisma, customer.id);
+    const token = await createRefreshToken(db.prisma, customer.id);
     const category = await createCategory(db.prisma);
     const product = await createProduct(db.prisma, category.id);
     const cart = await createCart(db.prisma, { userId: customer.id });
@@ -28,6 +32,9 @@ describe('test factories (integration)', () => {
     expect(customer).toMatchObject({ role: 'CUSTOMER' });
     expect(customer.email).toMatch(/^user-\d+@test\.example$/);
     expect(admin.role).toBe('ADMIN');
+    expect(identity).toMatchObject({ userId: customer.id, provider: 'GOOGLE' });
+    expect(token.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(token.revokedAt).toBeNull();
     expect(product).toMatchObject({ categoryId: category.id, active: true, stock: 10 });
     expect(product.searchText).toContain('product');
     expect(product.embeddingStatus).toBe('PENDING');

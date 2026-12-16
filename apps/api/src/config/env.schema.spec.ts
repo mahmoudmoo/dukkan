@@ -1,4 +1,6 @@
-import { EnvSchema, validateEnv } from './env.schema';
+import { EXAMPLE_JWT_SECRET, EnvSchema, validateEnv } from './env.schema';
+
+const SECRET = 'a'.repeat(32);
 
 const validEnv = {
   NODE_ENV: 'production',
@@ -6,6 +8,7 @@ const validEnv = {
   CORS_ORIGINS: 'http://localhost:3000, https://app.dukkan.test',
   LOG_LEVEL: 'warn',
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/dukkan',
+  JWT_ACCESS_SECRET: SECRET,
 };
 
 describe('validateEnv', () => {
@@ -20,6 +23,11 @@ describe('validateEnv', () => {
       DATABASE_POOL_TIMEOUT_MS: 10_000,
       APP_VERSION: undefined,
       TRUST_PROXY: false,
+      JWT_ACCESS_SECRET: SECRET,
+      AUTH_RATE_LIMIT: 5,
+      AUTH_COOKIE_PATH_PREFIX: '/api',
+      ADMIN_EMAILS: [],
+      GOOGLE_TOKEN_VERIFIER: 'google',
     });
   });
 
@@ -27,6 +35,7 @@ describe('validateEnv', () => {
     const env = validateEnv({
       CORS_ORIGINS: 'http://localhost:3000',
       DATABASE_URL: 'postgres://localhost/dukkan',
+      JWT_ACCESS_SECRET: SECRET,
     });
 
     expect(env).toMatchObject({ NODE_ENV: 'development', API_PORT: 4000, LOG_LEVEL: 'info' });
@@ -112,6 +121,86 @@ describe('validateEnv', () => {
     ['NODE_ENV', { NODE_ENV: 'staging' }],
   ])('rejects an invalid %s', (name, override) => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(name);
+  });
+
+  describe('auth', () => {
+    it('requires JWT_ACCESS_SECRET of at least 32 characters, also for the previous one', () => {
+      const withoutSecret: Partial<typeof validEnv> = { ...validEnv };
+      delete withoutSecret.JWT_ACCESS_SECRET;
+
+      expect(() => validateEnv(withoutSecret)).toThrow(/JWT_ACCESS_SECRET/);
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET: 'short' })).toThrow(
+        /JWT_ACCESS_SECRET: must be at least 32 characters/,
+      );
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET_PREVIOUS: 'short' })).toThrow(
+        /JWT_ACCESS_SECRET_PREVIOUS/,
+      );
+    });
+
+    it('refuses the .env.example secret in production only, without echoing it', () => {
+      const example = { ...validEnv, JWT_ACCESS_SECRET: EXAMPLE_JWT_SECRET };
+
+      expect(() => validateEnv(example)).toThrow(/JWT_ACCESS_SECRET: is the public/);
+      expect(() => validateEnv(example)).not.toThrow(EXAMPLE_JWT_SECRET);
+      expect(validateEnv({ ...example, NODE_ENV: 'development' }).JWT_ACCESS_SECRET).toBe(
+        EXAMPLE_JWT_SECRET,
+      );
+    });
+
+    it('caps AUTH_RATE_LIMIT at 5 in production and lets test harnesses raise it', () => {
+      expect(() => validateEnv({ ...validEnv, AUTH_RATE_LIMIT: '6' })).toThrow(
+        /AUTH_RATE_LIMIT: must be at most 5/,
+      );
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'test', AUTH_RATE_LIMIT: '1000' }).AUTH_RATE_LIMIT,
+      ).toBe(1000);
+    });
+
+    it.each(['', '/api', '/v1/api'])('accepts AUTH_COOKIE_PATH_PREFIX=%j', (value) => {
+      expect(
+        validateEnv({ ...validEnv, AUTH_COOKIE_PATH_PREFIX: value }).AUTH_COOKIE_PATH_PREFIX,
+      ).toBe(value);
+    });
+
+    it.each(['api', '/api/', '/API', '/a b'])('rejects AUTH_COOKIE_PATH_PREFIX=%j', (value) => {
+      expect(() => validateEnv({ ...validEnv, AUTH_COOKIE_PATH_PREFIX: value })).toThrow(
+        /AUTH_COOKIE_PATH_PREFIX/,
+      );
+    });
+
+    it('parses ADMIN_EMAILS into a lower-cased list', () => {
+      expect(
+        validateEnv({ ...validEnv, ADMIN_EMAILS: ' Owner@Dukkan.test, ,ops@dukkan.test ' })
+          .ADMIN_EMAILS,
+      ).toEqual(['owner@dukkan.test', 'ops@dukkan.test']);
+    });
+
+    it('rejects ADMIN_EMAILS that are not emails', () => {
+      expect(() => validateEnv({ ...validEnv, ADMIN_EMAILS: 'owner, ops@dukkan.test' })).toThrow(
+        /ADMIN_EMAILS/,
+      );
+    });
+
+    it('accepts a Google OAuth client id and rejects anything else', () => {
+      const id = '123-abc.apps.googleusercontent.com';
+
+      expect(validateEnv({ ...validEnv, GOOGLE_CLIENT_ID: id }).GOOGLE_CLIENT_ID).toBe(id);
+      expect(() => validateEnv({ ...validEnv, GOOGLE_CLIENT_ID: 'not-a-client-id' })).toThrow(
+        /GOOGLE_CLIENT_ID/,
+      );
+    });
+
+    it('allows the fake Google verifier only when NODE_ENV=test', () => {
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'test', GOOGLE_TOKEN_VERIFIER: 'fake' })
+          .GOOGLE_TOKEN_VERIFIER,
+      ).toBe('fake');
+      for (const NODE_ENV of ['production', 'development']) {
+        expect(() => validateEnv({ ...validEnv, NODE_ENV, GOOGLE_TOKEN_VERIFIER: 'fake' })).toThrow(
+          /GOOGLE_TOKEN_VERIFIER: can only be "fake"/,
+        );
+      }
+    });
   });
 
   it('exposes the schema for reuse', () => {

@@ -18,6 +18,18 @@ export const ErrorCode = {
    */
   SERVICE_BUSY: 'SERVICE_BUSY',
   BAD_REQUEST: 'BAD_REQUEST',
+  /** 409: signup with an email that already has an account. */
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+  /** 401: wrong email or password — deliberately the same for both (no account enumeration). */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** 401: the refresh token is missing, unknown, expired, revoked or reused; sign in again. */
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  /** 401: the Google ID token failed verification (signature, audience, issuer or expiry). */
+  GOOGLE_TOKEN_INVALID: 'GOOGLE_TOKEN_INVALID',
+  /** 403: Google has not verified the account's email, so it cannot identify a Dukkan account. */
+  GOOGLE_EMAIL_UNVERIFIED: 'GOOGLE_EMAIL_UNVERIFIED',
+  /** 503: this deployment has no Google client id configured, so Google sign-in is off. */
+  GOOGLE_SIGN_IN_DISABLED: 'GOOGLE_SIGN_IN_DISABLED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

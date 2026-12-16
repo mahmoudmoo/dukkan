@@ -316,3 +316,15 @@ model PendingAssistantAction {
   @@index([cartId, status])
   @@index([productId])
 }
+
+// ─── Infrastructure ─────────────────────────────────────────────────────────────────────────
+
+/// Fixed-window rate-limit counters shared by every serverless instance (auth routes, DUK-6).
+model RateLimitBucket {
+  /// Throttler key: a SHA-256 of route + throttler name + client IP, never the raw IP.
+  key       String   @id
+  hits      Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}

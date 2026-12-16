@@ -32,6 +32,7 @@ const child = spawn(process.execPath, ['--no-experimental-require-module', bundl
     CORS_ORIGINS: 'http://localhost:3000',
     DATABASE_URL: 'postgresql://smoke:smoke@127.0.0.1:1/smoke',
     LOG_LEVEL: 'warn',
+    JWT_ACCESS_SECRET: 'smoke-test-placeholder-not-a-secret-0123456789',
   },
   stdio: ['ignore', 'inherit', 'inherit'],
 });

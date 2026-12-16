@@ -10,7 +10,7 @@ export type SignedInAs = (role: SeedRole) => Promise<void>;
  * Signs in through the web origin's `/api/*` proxy, exactly like the login form, so the session
  * cookies land in the browser context as first-party cookies and every later page is signed in.
  * Faster and steadier than typing into the form in every journey; the login form has its own
- * journey. Needs the auth endpoints (DUK-6).
+ * journey.
  */
 export function signInWith(page: Page): SignedInAs {
   return async (role) => {
