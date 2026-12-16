@@ -1,0 +1,16 @@
+// Dukkan data model. The connection URL lives in prisma.config.ts (Prisma 7).
+//
+// DUK-1 only wires the client so the API can reach Postgres (`GET /health/ready`). The catalog,
+// carts, orders, the pgvector `vector` extension and the assistant tables arrive with DUK-3.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Extensionless relative imports: resolved by Node (CJS), tsc and Jest alike.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}

@@ -1,0 +1,25 @@
+{
+  "common": {
+    "appName": "Dukkan",
+    "language": "Language",
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "close": "Close",
+    "retry": "Try again",
+    "required": "Required",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist.",
+    "backHome": "Back to home"
+  },
+  "home": {
+    "meta": {
+      "title": "Dukkan — a store you can just talk to",
+      "description": "Find what you mean, not just what you type: semantic search and an AI shopping assistant for an Egyptian store."
+    },
+    "title": "Dukkan — coming soon",
+    "subtitle": "A store with search that understands what you mean, and an assistant that shops with you."
+  }
+}
