@@ -44,9 +44,7 @@ test.describe('shopper sign-up, sign-out and sign-in', () => {
   }) => {
     await signInPage.goto();
     await signInPage.signIn(seedData.accounts.shopper.email, 'not-the-password');
-    await expect(page.getByRole('alert')).toHaveText(
-      message(lang, 'auth.errors.INVALID_CREDENTIALS'),
-    );
+    await signInPage.expectError(message(lang, 'auth.errors.INVALID_CREDENTIALS'));
     await expect(page).toHaveURL(`/${lang}/sign-in`);
   });
 

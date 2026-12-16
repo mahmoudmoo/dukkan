@@ -21,6 +21,14 @@ export class SignInPage extends BasePage {
       .click();
   }
 
+  /**
+   * The form's error message. Scoped to `main` because Next.js renders its route announcer
+   * (also `role="alert"`) outside it.
+   */
+  async expectError(text: string): Promise<void> {
+    await expect(this.page.getByRole('main').getByRole('alert')).toHaveText(text);
+  }
+
   async goToSignUp(): Promise<void> {
     await this.page
       .getByRole('link', { name: message(this.lang, 'auth.signIn.createAccount') })
