@@ -1,12 +1,13 @@
 import { cn } from '@/lib/utils';
 
-import type { InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes } from 'react';
+import type { ComponentProps, TextareaHTMLAttributes, SelectHTMLAttributes } from 'react';
 
 /** Shared look of text-like controls: 10 px radius, visible focus ring, red when invalid. */
 export const controlClasses =
   'block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger';
 
-export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+/** `ref` is a plain prop in React 19, so form libraries (react-hook-form) can register it. */
+export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(controlClasses, className)} {...props} />;
 }
 

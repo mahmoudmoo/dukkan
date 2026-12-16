@@ -1,11 +1,13 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { apiBaseUrl } from './src/lib/api-url';
+
 import type { NextConfig } from 'next';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /** Where the API lives. Read at build time (set per environment on Vercel). */
-const apiUrl = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+const apiUrl = apiBaseUrl();
 
 const isDev = process.env.NODE_ENV !== 'production';
 

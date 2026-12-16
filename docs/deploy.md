@@ -104,10 +104,11 @@ trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.
 
 ### Vercel — `dukkan-web` (Production)
 
-| Variable               | Value / notes                                                                                                                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`  | `https://dukkan-api.vercel.app` — destination of the `/api/*` proxy, baked in at build time. A plain variable, never _Sensitive_ (sensitive values are not available to `vercel build`). |
-| `NEXT_PUBLIC_SITE_URL` | Optional, leave unset unless the domain differs from `https://dukkan-web.vercel.app`.                                                                                                    |
+| Variable                       | Value / notes                                                                                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | `https://dukkan-api.vercel.app` — destination of the `/api/*` proxy, baked in at build time. A plain variable, never _Sensitive_ (sensitive values are not available to `vercel build`). |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional. The same Google OAuth client id as the API's `GOOGLE_CLIENT_ID`; shows the Google button on the sign-in pages. Unset: email and password only.                                 |
+| `NEXT_PUBLIC_SITE_URL`         | Optional, leave unset unless the domain differs from `https://dukkan-web.vercel.app`.                                                                                                    |
 
 ### GitHub — repository secrets
 

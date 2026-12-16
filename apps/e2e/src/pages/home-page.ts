@@ -14,7 +14,7 @@ export class HomePage extends BasePage {
 
   /** The switcher shows the *other* language's own name. */
   async switchLanguage(): Promise<void> {
-    const targetName = this.lang === 'ar' ? 'English' : 'العربية';
+    const targetName = this.lang === 'ar' ? 'English' : 'عربي';
     await this.page.getByRole('button', { name: targetName }).click();
   }
 }

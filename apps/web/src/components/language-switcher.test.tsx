@@ -23,9 +23,9 @@ describe('LanguageSwitcher', () => {
     search = '';
   });
 
-  it('shows the other language by its own name (English page -> العربية)', () => {
+  it('shows the other language by its own name (English page -> عربي)', () => {
     renderWithIntl(<LanguageSwitcher />, 'en');
-    const button = screen.getByRole('button', { name: 'العربية' });
+    const button = screen.getByRole('button', { name: 'عربي' });
     expect(button).toHaveAttribute('lang', 'ar');
   });
 
@@ -38,6 +38,14 @@ describe('LanguageSwitcher', () => {
     renderWithIntl(<LanguageSwitcher />, 'en');
     await userEvent.setup().click(screen.getByRole('button'));
     expect(replace).toHaveBeenCalledWith('/search', { locale: 'ar' });
+  });
+
+  it('can take the header look without changing what it does', async () => {
+    renderWithIntl(<LanguageSwitcher appearance="header" />, 'ar');
+    const button = screen.getByRole('button', { name: 'English' });
+    expect(button).toHaveClass('text-accent-yellow');
+    await userEvent.setup().click(button);
+    expect(replace).toHaveBeenCalledWith('/search', { locale: 'en' });
   });
 
   it('keeps the query string too', async () => {

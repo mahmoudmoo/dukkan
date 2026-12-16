@@ -12,7 +12,8 @@
     "required": "Required",
     "notFoundTitle": "Page not found",
     "notFoundBody": "The page you are looking for does not exist.",
-    "backHome": "Back to home"
+    "backHome": "Back to home",
+    "skipToContent": "Skip to content"
   },
   "home": {
     "meta": {
@@ -21,5 +22,125 @@
     },
     "title": "Dukkan — coming soon",
     "subtitle": "A store with search that understands what you mean, and an assistant that shops with you."
+  },
+  "store": {
+    "promo": "Free shipping on orders over EGP 1,500 · Dukkan search understands meaning",
+    "homeLink": "Dukkan home",
+    "search": {
+      "label": "Search products",
+      "placeholder": "Type what you need… e.g. “something for the gym”",
+      "submit": "Search"
+    },
+    "nav": {
+      "main": "Main",
+      "categories": "Categories",
+      "orders": "My orders",
+      "signIn": "Sign in",
+      "cart": "Cart",
+      "allProducts": "All products",
+      "cartCount": "{count, plural, =0 {empty} one {1 item} other {# items}}"
+    },
+    "account": {
+      "menu": "Account menu for {name}",
+      "admin": "Admin dashboard",
+      "signOut": "Sign out",
+      "signingOut": "Signing out…",
+      "loading": "Checking your account…",
+      "retry": "Could not check your account. Try again"
+    },
+    "categories": {
+      "electronics": "Electronics",
+      "sports": "Sports",
+      "fashion": "Fashion",
+      "home": "Home"
+    },
+    "footer": {
+      "tagline": "A store you can just talk to: search that gets what you mean, and an assistant that shops with you.",
+      "rights": "© {year} Dukkan. Demo store: no real orders or payments."
+    },
+    "assistant": {
+      "ask": "Ask the assistant"
+    }
+  },
+  "search": {
+    "metaTitle": "Search",
+    "title": "Results for “{q}”",
+    "allTitle": "All products",
+    "comingSoon": "Search results arrive soon. Meanwhile, browse the categories above."
+  },
+  "auth": {
+    "signIn": {
+      "metaTitle": "Sign in",
+      "title": "Sign in to continue",
+      "subtitle": "Your cart is saved.",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "No account?",
+      "createAccount": "Create one"
+    },
+    "signUp": {
+      "metaTitle": "Create an account",
+      "title": "Create your account",
+      "subtitle": "It takes a minute, and your cart comes with you.",
+      "name": "Name",
+      "namePlaceholder": "Mahmoud Ahmed",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "passwordHint": "At least 8 characters.",
+      "submit": "Create account",
+      "submitting": "Creating your account…",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "google": {
+      "signingIn": "Signing in with Google…",
+      "unavailable": "Google sign-in is not available right now. Use your email instead."
+    },
+    "or": "or",
+    "renewing": "Checking your session…",
+    "errors": {
+      "emailInvalid": "Enter a valid email address.",
+      "nameTooShort": "Enter your name (at least 2 characters).",
+      "nameTooLong": "That name is too long.",
+      "passwordTooShort": "Use at least 8 characters.",
+      "passwordTooLong": "That password is too long (128 characters at most).",
+      "passwordRequired": "Enter your password.",
+      "INVALID_CREDENTIALS": "Wrong email or password.",
+      "EMAIL_TAKEN": "That email already has an account. Sign in instead.",
+      "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
+      "GOOGLE_TOKEN_INVALID": "Google sign-in did not go through. Try again.",
+      "GOOGLE_EMAIL_UNVERIFIED": "Your Google email is not verified, so it cannot be used here.",
+      "GOOGLE_SIGN_IN_DISABLED": "Google sign-in is off on this site. Use your email instead.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "admin": {
+    "label": "Admin",
+    "navLabel": "Admin",
+    "viewStore": "View store →",
+    "nav": {
+      "overview": "Overview",
+      "products": "Products",
+      "orders": "Orders"
+    },
+    "overview": {
+      "metaTitle": "Admin overview",
+      "title": "Overview",
+      "comingSoon": "Store numbers arrive here soon."
+    },
+    "products": {
+      "metaTitle": "Admin products",
+      "title": "Products",
+      "comingSoon": "Product management arrives here soon."
+    },
+    "orders": {
+      "metaTitle": "Admin orders",
+      "title": "Orders",
+      "comingSoon": "Order management arrives here soon."
+    }
   }
 }

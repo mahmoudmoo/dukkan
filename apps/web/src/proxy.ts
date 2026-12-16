@@ -1,13 +1,41 @@
+import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
+import { ACCESS_TOKEN_COOKIE, SESSION_HINT_COOKIE } from '@dukkan/shared';
+
 import { routing } from './i18n/routing';
+import { signInHref } from './lib/auth/next-path';
+
+const intlMiddleware = createMiddleware(routing);
+
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from our own constants, never from input
+const ADMIN_PATH = new RegExp(`^/(${routing.locales.join('|')})(/admin(?:/.*)?)$`);
 
 /**
- * Locale routing (next-intl): redirects `/` to the visitor's language and keeps every page under
- * `/ar` or `/en`. Next 16 renamed `middleware.ts` to `proxy.ts` (same matcher and behaviour; it
- * now runs on the Node.js runtime). The admin sign-in gate joins it with the admin area (DUK-21).
+ * Locale routing (next-intl) plus the admin area's sign-in gate. Next 16 renamed `middleware.ts`
+ * to `proxy.ts` (same matcher and behaviour; it now runs on the Node.js runtime).
+ *
+ * The gate only checks that a session *cookie exists* and sends visitors without one straight to
+ * the sign-in page, so nothing flashes. It cannot verify the token (the API owns the secret), so
+ * it is a convenience, not a security boundary: the API rejects unauthenticated and non-admin
+ * calls itself, and the admin layout re-checks the role from `GET /me` before rendering a page.
  */
-export default createMiddleware(routing);
+export default function proxy(request: NextRequest) {
+  const match = ADMIN_PATH.exec(request.nextUrl.pathname);
+  if (match) {
+    const hasSession =
+      request.cookies.has(ACCESS_TOKEN_COOKIE) || request.cookies.has(SESSION_HINT_COOKIE);
+    if (!hasSession) {
+      const target = signInHref(match[2] ?? '/admin');
+      const signIn = request.nextUrl.clone();
+      const [pathname, search = ''] = target.split('?');
+      signIn.pathname = `/${match[1] ?? routing.defaultLocale}${pathname ?? '/sign-in'}`;
+      signIn.search = search ? `?${search}` : '';
+      return NextResponse.redirect(signIn);
+    }
+  }
+  return intlMiddleware(request);
+}
 
 export const config = {
   // Skip the API proxy, Next internals and any path with a file extension (assets).

@@ -8,7 +8,7 @@ export type SeedRole = 'admin' | 'shopper';
  * passwords are the ones global setup seeded with.
  */
 export interface SeedData {
-  accounts: Record<SeedRole, { email: string; password: string }>;
+  accounts: Record<SeedRole, { email: string; password: string; name: string }>;
   /** Number of products and categories the demo catalog has. */
   productCount: number;
   categoryKeys: readonly string[];
@@ -16,8 +16,8 @@ export interface SeedData {
 
 export const seedData: SeedData = {
   accounts: {
-    admin: { email: 'admin@dukkan.test', password: E2E.adminPassword },
-    shopper: { email: 'shopper@dukkan.test', password: E2E.shopperPassword },
+    admin: { email: 'admin@dukkan.test', password: E2E.adminPassword, name: 'Dukkan Admin' },
+    shopper: { email: 'shopper@dukkan.test', password: E2E.shopperPassword, name: 'Mona Adel' },
   },
   productCount: 13,
   categoryKeys: ['electronics', 'sports', 'fashion', 'home'],
