@@ -22,7 +22,12 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'home' });
-  return { title: t('meta.title'), description: t('meta.description') };
+  const common = await getTranslations({ locale, namespace: 'common' });
+  return {
+    // Pages set a short title ("Sign in"); the template adds the store name.
+    title: { default: t('meta.title'), template: `%s · ${common('appName')}` },
+    description: t('meta.description'),
+  };
 }
 
 export default async function LocaleLayout({ children, params }: Readonly<LocaleLayoutProps>) {

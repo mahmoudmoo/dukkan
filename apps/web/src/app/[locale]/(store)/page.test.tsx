@@ -4,10 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getSiteUrl } from '@/lib/site-url';
 
-import ar from '../../../messages/ar.json';
-import en from '../../../messages/en.json';
-import CatchAll from './[...rest]/page';
-import NotFound from './not-found';
+import ar from '../../../../messages/ar.json';
+import en from '../../../../messages/en.json';
 import HomePage, { generateMetadata, generateStaticParams } from './page';
 
 import type { ReactElement } from 'react';
@@ -37,15 +35,7 @@ vi.mock('next-intl/server', () => ({
     return Promise.resolve((key: string) => resolve(locale, namespace, key));
   },
 }));
-vi.mock('@/i18n/navigation', () => ({
-  usePathname: () => '/',
-  useRouter: () => ({ replace: vi.fn() }),
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(),
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
@@ -63,22 +53,20 @@ async function renderPage(locale: Locale) {
 }
 
 describe('HomePage', () => {
-  it('renders the English placeholder with one H1 and a switch to Arabic', async () => {
+  it('renders the English placeholder with one H1 inside the store frame', async () => {
     await renderPage('en');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Dukkan — coming soon');
     expect(screen.getByText(en.home.subtitle)).toBeInTheDocument();
-    expect(screen.getByRole('banner')).toHaveTextContent('Dukkan');
-    expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'العربية' })).toHaveAttribute('lang', 'ar');
+    // Header, footer and <main> come from the store layout, not from the page.
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
     expect(setRequestLocale).toHaveBeenCalledWith('en');
   });
 
-  it('renders the Arabic placeholder with a switch to English', async () => {
+  it('renders the Arabic placeholder', async () => {
     await renderPage('ar');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('دكّان — قريبًا');
-    expect(screen.getByRole('banner')).toHaveTextContent('دكّان');
-    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('lang', 'en');
   });
 
   it('404s for a locale outside the allow-list', async () => {
@@ -120,28 +108,5 @@ describe('generateMetadata', () => {
     await expect(generateMetadata({ params: Promise.resolve({ locale: 'xx' }) })).resolves.toEqual(
       {},
     );
-  });
-});
-
-describe('NotFound', () => {
-  it.each([
-    ['en', 'Page not found'],
-    ['ar', 'الصفحة مش موجودة'],
-  ] as const)('is localized (%s)', (locale, title) => {
-    render(
-      <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
-        <NotFound />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/');
-  });
-});
-
-describe('catch-all route', () => {
-  it('triggers the localized 404', () => {
-    expect(() => {
-      CatchAll();
-    }).toThrow('NEXT_NOT_FOUND');
   });
 });

@@ -12,7 +12,8 @@
     "required": "مطلوب",
     "notFoundTitle": "الصفحة مش موجودة",
     "notFoundBody": "الصفحة اللي بتدوّر عليها مش موجودة.",
-    "backHome": "ارجع للرئيسية"
+    "backHome": "ارجع للرئيسية",
+    "skipToContent": "انتقل للمحتوى"
   },
   "home": {
     "meta": {
@@ -21,5 +22,125 @@
     },
     "title": "دكّان — قريبًا",
     "subtitle": "متجر بحثه فاهم إنت عايز إيه، ومساعد بيتسوّق معاك."
+  },
+  "store": {
+    "promo": "شحن مجاني للطلبات فوق 1,500 ج.م · البحث في دكّان بيفهم المعنى",
+    "homeLink": "الرئيسية في دكّان",
+    "search": {
+      "label": "ابحث في المنتجات",
+      "placeholder": "اكتب اللي في بالك… مثلاً «حاجة للجيم»",
+      "submit": "بحث"
+    },
+    "nav": {
+      "main": "الرئيسية",
+      "categories": "الأقسام",
+      "orders": "طلباتي",
+      "signIn": "دخول",
+      "cart": "السلة",
+      "allProducts": "كل المنتجات",
+      "cartCount": "{count, plural, =0 {فاضية} one {منتج واحد} two {منتجين} few {# منتجات} other {# منتج}}"
+    },
+    "account": {
+      "menu": "قايمة حساب {name}",
+      "admin": "لوحة الإدارة",
+      "signOut": "تسجيل الخروج",
+      "signingOut": "بيسجّل خروج…",
+      "loading": "بنتأكد من حسابك…",
+      "retry": "معرفناش نتأكد من حسابك. حاول تاني"
+    },
+    "categories": {
+      "electronics": "إلكترونيات",
+      "sports": "رياضة",
+      "fashion": "موضة",
+      "home": "البيت"
+    },
+    "footer": {
+      "tagline": "متجر تقدر تكلّمه: بحث فاهم قصدك، ومساعد بيتسوّق معاك.",
+      "rights": "© {year} دكّان. متجر تجريبي: مفيش طلبات ولا مدفوعات حقيقية."
+    },
+    "assistant": {
+      "ask": "اسأل المساعد"
+    }
+  },
+  "search": {
+    "metaTitle": "البحث",
+    "title": "نتايج «{q}»",
+    "allTitle": "كل المنتجات",
+    "comingSoon": "نتايج البحث جاية قريب. لحد ما توصل، اتفرّج على الأقسام اللي فوق."
+  },
+  "auth": {
+    "signIn": {
+      "metaTitle": "دخول",
+      "title": "سجّل دخول عشان تكمّل",
+      "subtitle": "سلتك محفوظة، مش هتضيع.",
+      "email": "الإيميل",
+      "emailPlaceholder": "name@example.com",
+      "password": "كلمة السر",
+      "submit": "دخول",
+      "submitting": "بيسجّل دخول…",
+      "noAccount": "معندكش حساب؟",
+      "createAccount": "اعمل حساب جديد"
+    },
+    "signUp": {
+      "metaTitle": "حساب جديد",
+      "title": "اعمل حسابك",
+      "subtitle": "دقيقة واحدة، وسلتك هتيجي معاك.",
+      "name": "الاسم",
+      "namePlaceholder": "محمود أحمد",
+      "email": "الإيميل",
+      "emailPlaceholder": "name@example.com",
+      "password": "كلمة السر",
+      "passwordHint": "8 حروف على الأقل.",
+      "submit": "اعمل الحساب",
+      "submitting": "بنعمل حسابك…",
+      "haveAccount": "عندك حساب؟",
+      "signIn": "سجّل دخول"
+    },
+    "google": {
+      "signingIn": "بيسجّل دخول بحساب Google…",
+      "unavailable": "الدخول بحساب Google مش متاح دلوقتي. استخدم الإيميل."
+    },
+    "or": "أو",
+    "renewing": "بنتأكد من جلستك…",
+    "errors": {
+      "emailInvalid": "اكتب إيميل صحيح.",
+      "nameTooShort": "اكتب اسمك (حرفين على الأقل).",
+      "nameTooLong": "الاسم طويل أوي.",
+      "passwordTooShort": "استخدم 8 حروف على الأقل.",
+      "passwordTooLong": "كلمة السر طويلة أوي (128 حرف بالكتير).",
+      "passwordRequired": "اكتب كلمة السر.",
+      "INVALID_CREDENTIALS": "الإيميل أو كلمة السر غلط.",
+      "EMAIL_TAKEN": "الإيميل ده عليه حساب بالفعل. سجّل دخول بيه.",
+      "RATE_LIMITED": "محاولات كتير. استنى دقيقة وجرّب تاني.",
+      "GOOGLE_TOKEN_INVALID": "الدخول بحساب Google مكملش. جرّب تاني.",
+      "GOOGLE_EMAIL_UNVERIFIED": "إيميل Google بتاعك مش متأكَّد منه، فمينفعش يتستخدم هنا.",
+      "GOOGLE_SIGN_IN_DISABLED": "الدخول بحساب Google مقفول في الموقع ده. استخدم الإيميل.",
+      "generic": "حصلت مشكلة. جرّب تاني."
+    }
+  },
+  "admin": {
+    "label": "لوحة الإدارة",
+    "navLabel": "الإدارة",
+    "viewStore": "شوف المتجر ←",
+    "nav": {
+      "overview": "نظرة عامة",
+      "products": "المنتجات",
+      "orders": "الطلبات"
+    },
+    "overview": {
+      "metaTitle": "الإدارة: نظرة عامة",
+      "title": "نظرة عامة",
+      "comingSoon": "أرقام المتجر هتظهر هنا قريب."
+    },
+    "products": {
+      "metaTitle": "الإدارة: المنتجات",
+      "title": "المنتجات",
+      "comingSoon": "إدارة المنتجات هتظهر هنا قريب."
+    },
+    "orders": {
+      "metaTitle": "الإدارة: الطلبات",
+      "title": "الطلبات",
+      "comingSoon": "إدارة الطلبات هتظهر هنا قريب."
+    }
   }
 }

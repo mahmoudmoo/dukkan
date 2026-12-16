@@ -52,7 +52,7 @@ describe('LocaleLayout', () => {
 describe('generateMetadata', () => {
   it('titles and describes the page in the page language', async () => {
     expect(await generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).toEqual({
-      title: 't:meta.title',
+      title: { default: 't:meta.title', template: '%s · t:appName' },
       description: 't:meta.description',
     });
   });

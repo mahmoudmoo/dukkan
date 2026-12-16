@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Suspense } from 'react';
 
-import { LanguageSwitcher } from '@/components/language-switcher';
 import { routing } from '@/i18n/routing';
 import { getSiteUrl } from '@/lib/site-url';
 
@@ -56,21 +54,12 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- next-intl's stable API for static rendering (see i18n/request.ts)
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'home' });
-  const common = await getTranslations({ locale, namespace: 'common' });
 
+  // The store layout supplies the header, footer and `<main>`.
   return (
-    <div className="bg-lilac flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-6 py-4">
-        <span className="font-display text-indigo text-xl font-black">{common('appName')}</span>
-        {/* The switcher reads the query string, which a static page only has in the browser. */}
-        <Suspense fallback={null}>
-          <LanguageSwitcher />
-        </Suspense>
-      </header>
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="font-display text-indigo text-4xl font-black sm:text-5xl">{t('title')}</h1>
-        <p className="text-muted-foreground max-w-xl text-lg">{t('subtitle')}</p>
-      </main>
-    </div>
+    <section className="bg-lilac flex min-h-[50vh] flex-col items-center justify-center gap-4 rounded-[28px] px-6 py-16 text-center">
+      <h1 className="font-display text-indigo text-4xl font-black sm:text-5xl">{t('title')}</h1>
+      <p className="text-muted-foreground max-w-xl text-lg">{t('subtitle')}</p>
+    </section>
   );
 }
