@@ -2,12 +2,14 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
+import { CartCookies } from '../cart/cart-cookies';
 import { AuthController } from './auth.controller';
 import { IS_PUBLIC_KEY } from './decorators/public.decorator';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
 
+import type { AppConfigService } from '../config/app-config.service';
 import type { AuthCookies } from './auth-cookies';
 import type { AuthResult, AuthService } from './auth.service';
 import type { GoogleAuthService } from './google-auth.service';
@@ -43,15 +45,18 @@ function setup(cookieJar: Record<string, unknown> = {}) {
     cookies as unknown as AuthCookies,
     googleAuth as unknown as GoogleAuthService,
     carts,
+    new CartCookies({ get: () => 'test' } as unknown as AppConfigService),
   );
   const fakeReq: unknown = { cookies: cookieJar };
-  const fakeRes: unknown = {};
+  const clearCookie = jest.fn();
+  const fakeRes: unknown = { clearCookie };
   return {
     controller,
     auth,
     googleAuth,
     carts,
     cookies,
+    clearCookie,
     req: fakeReq as Request,
     res: fakeRes as Response,
   };
@@ -115,7 +120,7 @@ describe('AuthController', () => {
   it.each(signInCalls)(
     '%s: merges the guest cart into the account before setting cookies',
     async (_name, call) => {
-      const { controller, carts, cookies, req, res } = setup({ cart_id: 'guest-cart-1' });
+      const { controller, carts, cookies, req, res } = setup({ dk_cart: 'guest-cart-1' });
 
       await call(controller, req, res);
 
@@ -126,16 +131,25 @@ describe('AuthController', () => {
     },
   );
 
-  it('passes no cart id when the guest has no cart cookie', async () => {
-    const { controller, carts, req, res } = setup();
+  it('clears the guest cart cookie once the cart is merged', async () => {
+    const { controller, clearCookie, req, res } = setup({ dk_cart: 'guest-cart-1' });
+
+    await controller.login(loginBody, req, res);
+
+    expect(clearCookie).toHaveBeenCalledWith('dk_cart', expect.objectContaining({ path: '/' }));
+  });
+
+  it('passes no cart id when the guest has no cart cookie, and clears nothing', async () => {
+    const { controller, carts, clearCookie, req, res } = setup();
 
     await controller.login(loginBody, req, res);
 
     expect(carts.mergeGuestCart).toHaveBeenCalledWith('u1', undefined);
+    expect(clearCookie).not.toHaveBeenCalled();
   });
 
   it('refresh: reads the cookie and does not merge a cart', async () => {
-    const { controller, auth, cookies, carts, req, res } = setup({ cart_id: 'guest-cart-1' });
+    const { controller, auth, cookies, carts, req, res } = setup({ dk_cart: 'guest-cart-1' });
 
     await expect(controller.refresh(req, res)).resolves.toEqual({ user });
 

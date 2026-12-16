@@ -1,9 +1,6 @@
-import { Injectable } from '@nestjs/common';
-
 /**
  * Moves a guest cart into the account that just signed in. Auth calls it after signup, login and
- * Google sign-in with the `cart_id` cookie; the cart issue (DUK-10) provides the real
- * implementation, so auth never has to change for it.
+ * Google sign-in with the `dk_cart` cookie, then clears the cookie. `CartService` implements it.
  */
 export interface CartMergeService {
   /**
@@ -15,11 +12,3 @@ export interface CartMergeService {
 
 /** Injection token of the `CartMergeService`. */
 export const CART_MERGE_SERVICE = Symbol('CART_MERGE_SERVICE');
-
-/** Until carts exist there is nothing to merge. */
-@Injectable()
-export class NoopCartMergeService implements CartMergeService {
-  mergeGuestCart(): Promise<void> {
-    return Promise.resolve();
-  }
-}

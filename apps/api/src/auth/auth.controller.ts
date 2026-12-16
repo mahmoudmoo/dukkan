@@ -21,7 +21,6 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 import { z } from 'zod';
 
 import {
-  CART_ID_COOKIE,
   GoogleSignInSchema,
   LoginSchema,
   type Session,
@@ -29,8 +28,9 @@ import {
   SignupSchema,
 } from '@dukkan/shared';
 
+import { CartCookies } from '../cart/cart-cookies';
 import { CART_MERGE_SERVICE, type CartMergeService } from '../cart/cart-merge.service';
-import { AuthCookies, readCookie } from './auth-cookies';
+import { AuthCookies } from './auth-cookies';
 import { type AuthResult, AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
@@ -63,6 +63,7 @@ export class AuthController {
     private readonly cookies: AuthCookies,
     private readonly googleAuth: GoogleAuthService,
     @Inject(CART_MERGE_SERVICE) private readonly carts: CartMergeService,
+    private readonly cartCookies: CartCookies,
   ) {}
 
   @Post('signup')
@@ -145,9 +146,14 @@ export class AuthController {
     this.cookies.clear(res);
   }
 
-  /** A fresh sign-in: the guest cart joins the account, then the cookies are set. */
+  /**
+   * A fresh sign-in: the guest cart joins the account and its cookie is cleared (the account's
+   * cart now holds it), then the session cookies are set.
+   */
   private async signedIn(req: Request, res: Response, result: AuthResult): Promise<Session> {
-    await this.carts.mergeGuestCart(result.user.id, readCookie(req, CART_ID_COOKIE));
+    const guestCartId = this.cartCookies.read(req);
+    await this.carts.mergeGuestCart(result.user.id, guestCartId);
+    if (guestCartId !== undefined) this.cartCookies.clear(res);
     return this.respond(res, result);
   }
 

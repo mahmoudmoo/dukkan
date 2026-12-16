@@ -18,3 +18,13 @@ export function principalFromContext(_data: unknown, context: ExecutionContext):
 }
 
 export const CurrentUser = createParamDecorator(principalFromContext);
+
+/** The principal on an `@AllowGuest()` route: the signed-in user, or `undefined` for a guest. */
+export function optionalPrincipalFromContext(
+  _data: unknown,
+  context: ExecutionContext,
+): AuthPrincipal | undefined {
+  return context.switchToHttp().getRequest<AuthenticatedRequest>().principal;
+}
+
+export const OptionalUser = createParamDecorator(optionalPrincipalFromContext);

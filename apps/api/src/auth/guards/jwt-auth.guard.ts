@@ -7,13 +7,16 @@ import {
 import { Reflector } from '@nestjs/core';
 
 import { AuthCookies } from '../auth-cookies';
+import { ALLOW_GUEST_KEY } from '../decorators/allow-guest.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { TokenService } from '../token.service';
 
 import type { AuthenticatedRequest } from '../principal';
 
 /**
- * Global guard: every route needs a valid access token unless marked `@Public()`.
+ * Global guard: every route needs a valid access token unless marked `@Public()`. On an
+ * `@AllowGuest()` route a valid token still identifies the user; without one the request goes on
+ * as a guest.
  *
  * The token comes only from the `HttpOnly` access cookie; never from a header the page could set
  * or a query string, so it cannot leak through URLs or referrers. Every state-changing request
@@ -31,15 +34,22 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const isPublic = this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (isPublic === true) {
+    const targets = [context.getHandler(), context.getClass()];
+    const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+
+    if (this.reflector.getAllAndOverride<boolean | undefined>(ALLOW_GUEST_KEY, targets) === true) {
+      // A valid token still identifies the user; without one the request goes on as a guest.
+      const principal = this.tokens.verifyAccessToken(this.cookies.readAccessToken(req));
+      if (principal) {
+        req.principal = principal;
+      }
       return true;
     }
 
-    const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (this.reflector.getAllAndOverride<boolean | undefined>(IS_PUBLIC_KEY, targets) === true) {
+      return true;
+    }
+
     // Every outcome (no token, bad token) is decided by the signature check alone.
     const principal = this.tokens.verifyAccessToken(this.cookies.readAccessToken(req));
     if (!principal) {

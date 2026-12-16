@@ -38,6 +38,12 @@ export const ErrorCode = {
   UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
   /** 503: this deployment has no image storage configured (no Blob token), so uploads are off. */
   UPLOADS_DISABLED: 'UPLOADS_DISABLED',
+  /** 404: the product does not exist or is no longer for sale (or is not in this cart). */
+  PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND',
+  /** 409: the product has no units left. */
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+  /** 409: the cart already holds `CART_MAX_LINES` different products. */
+  CART_FULL: 'CART_FULL',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

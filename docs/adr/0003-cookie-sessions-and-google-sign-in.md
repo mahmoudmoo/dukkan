@@ -79,7 +79,10 @@ account without a sign-up form that could hand out admin rights.
 ### Cart merge hook
 
 A successful sign-up, login or Google sign-in calls `CartMergeService.mergeGuestCart(userId,
-cart_id cookie)` before the cookies are set. DUK-6 ships a no-op; the cart issue replaces it.
+dk_cart cookie)` before the cookies are set. DUK-6 shipped a no-op; DUK-10 replaced it with the
+real merge (quantities add up, capped at stock and 10), after which the `dk_cart` cookie is
+cleared. Cart routes use `@AllowGuest()`: a valid access token identifies the shopper, and a
+request without one goes on as a guest.
 
 ## Consequences
 
