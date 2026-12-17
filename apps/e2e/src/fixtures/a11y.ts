@@ -63,9 +63,18 @@ export const a11y: A11y = {
     const { violations } = await axeFor(page)
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
-    const blocking = violations
-      .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-      .map((violation) => `${violation.impact}: ${violation.id} (${violation.nodes.length} nodes)`);
-    expect(blocking, `axe violations on ${page.url()}`).toEqual([]);
+    const serious = violations.filter(
+      (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+    );
+    const blocking = serious.map(
+      (violation) => `${violation.impact}: ${violation.id} (${violation.nodes.length} nodes)`,
+    );
+    // Which elements and why, so a CI failure can be fixed without its trace.
+    const details = serious.flatMap((violation) =>
+      violation.nodes.map(
+        (node) => `${violation.id} at ${node.target.join(' ')}: ${node.failureSummary ?? ''}`,
+      ),
+    );
+    expect(blocking, `axe violations on ${page.url()}\n${details.join('\n')}`).toEqual([]);
   },
 };

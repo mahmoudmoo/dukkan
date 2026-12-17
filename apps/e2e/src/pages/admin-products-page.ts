@@ -112,9 +112,15 @@ export class AdminProductsPage extends BasePage {
   }
 
   async uploadImage(): Promise<void> {
+    const uploaded = this.page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/admin/uploads/product-image') &&
+        response.request().method() === 'POST',
+    );
     await this.page
       .locator('input[type="file"]')
       .setInputFiles({ name: 'kettle.png', mimeType: 'image/png', buffer: PIXEL_PNG });
+    expect((await uploaded).status()).toBe(201);
     await expect(this.page.getByRole('img', { name: this.t('form.imagePreview') })).toBeVisible();
     await expect(this.page.getByRole('button', { name: this.t('form.save') })).toBeEnabled();
   }
