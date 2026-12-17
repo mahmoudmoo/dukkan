@@ -135,6 +135,9 @@ export const EnvSchema = z
     // Safety cap on assistant messages across all shoppers per day (each one costs model calls).
     // Past it the assistant answers 503 ASSISTANT_UNAVAILABLE and the store keeps working.
     ASSISTANT_DAILY_CAP: z.coerce.number().int().min(1).max(1_000_000).default(200),
+    // Bearer token Vercel Cron sends to GET /internal/cron/daily. Optional so a deploy without it
+    // still boots: the endpoint then answers 503 CRON_DISABLED and nothing is cleaned up.
+    CRON_SECRET: z.string().trim().min(32, { error: 'must be at least 32 characters' }).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {

@@ -288,6 +288,13 @@ describe('validateEnv', () => {
         /ASSISTANT_DAILY_CAP/,
       );
     });
+
+    it('leaves the cron secret unset by default and refuses a short one', () => {
+      expect(validateEnv(validEnv).CRON_SECRET).toBeUndefined();
+      const secret = 'c'.repeat(32);
+      expect(validateEnv({ ...validEnv, CRON_SECRET: secret }).CRON_SECRET).toBe(secret);
+      expect(() => validateEnv({ ...validEnv, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/);
+    });
   });
 
   it('exposes the schema for reuse', () => {

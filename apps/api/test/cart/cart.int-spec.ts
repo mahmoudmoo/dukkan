@@ -11,6 +11,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { PasswordHasher } from '../../src/auth/password-hasher';
 import { CartCookies } from '../../src/cart/cart-cookies';
+import { CART_WRITE_RATE_LIMIT } from '../../src/cart/cart.controller';
 import { PRODUCT_INDEXER, type ProductIndexer } from '../../src/catalog/product-indexer';
 import { AppConfigService } from '../../src/config/app-config.service';
 import { CookieJar, setCookies } from '../auth/cookies';
@@ -333,6 +334,17 @@ describe('Cart (integration)', () => {
   });
 
   describe('errors', () => {
+    it('answers 429 after 120 cart writes in a minute from one shopper', async () => {
+      const jar = new CookieJar();
+      for (let i = 0; i < CART_WRITE_RATE_LIMIT.limit; i += 1) {
+        await send(jar, 'delete', '/cart').expect(200);
+      }
+      const res = await send(jar, 'delete', '/cart').expect(429);
+      expect(errorOf(res.body).code).toBe(ErrorCode.RATE_LIMITED);
+      // Reading the cart is never limited.
+      await request(server()).get('/cart').set('Cookie', jar.header()).expect(200);
+    });
+
     it('refuses writes without the CSRF header or from another origin', async () => {
       const mat = await product();
       let res = await request(server())

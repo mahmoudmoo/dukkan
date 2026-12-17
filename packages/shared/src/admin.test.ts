@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { AdminOverviewSchema, RECENT_ORDERS_COUNT } from './admin';
+import { AdminOverviewSchema, DemoResetResultSchema, RECENT_ORDERS_COUNT } from './admin';
 
 const order = {
   id: 'o1',
@@ -35,5 +35,13 @@ describe('AdminOverviewSchema', () => {
     expect(AdminOverviewSchema.safeParse({ ...overview, recentOrders: tooMany }).success).toBe(
       false,
     );
+  });
+});
+
+describe('DemoResetResultSchema', () => {
+  it('accepts counts and refuses negative ones', () => {
+    const result = { productsRestored: 2, ordersDeleted: 5, sampleOrdersSeeded: 2 };
+    expect(DemoResetResultSchema.parse(result)).toEqual(result);
+    expect(DemoResetResultSchema.safeParse({ ...result, ordersDeleted: -1 }).success).toBe(false);
   });
 });

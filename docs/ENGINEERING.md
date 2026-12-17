@@ -53,7 +53,7 @@ docs/
 
 1. **One Linear issue = one branch = one PR.** Branch name = Linear's suggested branch name.
 2. `main` is protected: no direct pushes, PR required, **all CI checks must pass**, branch up to date, squash merge. Nobody merges with `--admin`, nobody force-pushes `main`.
-3. **Commits:** Conventional Commits, enforced by commitlint + Husky. Scopes: `api`, `web`, `db`, `ai`, `search`, `assistant`, `auth`, `cart`, `orders`, `admin`, `ci`, `deploy`, `docs`, `repo`.
+3. **Commits:** Conventional Commits, enforced by commitlint + Husky. Scopes: `api`, `web`, `db`, `ai`, `search`, `assistant`, `auth`, `cart`, `orders`, `admin`, `ci`, `deploy`, `docs`, `repo`, `ops` (daily cron, demo reset, security hardening).
 4. **PR title** = Conventional Commit + Linear ID: `feat(search): hybrid semantic search endpoint [DUK-14]`.
 5. Aim for < 600 changed lines (excluding lockfiles and generated files). Split if bigger.
 
