@@ -21,6 +21,7 @@ describe('migrations (integration)', () => {
       'Product',
       'RateLimitBucket',
       'RefreshToken',
+      'SearchLog',
       'User',
       '_prisma_migrations',
     ]);

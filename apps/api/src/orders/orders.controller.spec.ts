@@ -15,6 +15,7 @@ function setup() {
     listMine: jest.fn().mockResolvedValue({ items: [] }),
     getMine: jest.fn().mockResolvedValue({ id: 'o1' }),
     listAll: jest.fn().mockResolvedValue({ items: [] }),
+    getAny: jest.fn().mockResolvedValue({ id: 'o1', items: [] }),
     changeStatus: jest.fn().mockResolvedValue({ id: 'o1', status: 'SHIPPED' }),
   };
   const orders = service as unknown as OrdersService;
@@ -55,6 +56,13 @@ describe('AdminOrdersController (unit)', () => {
       admin.changeStatus(params, Object.assign(new OrderStatusUpdateDto(), { status: 'SHIPPED' })),
     ).resolves.toEqual({ id: 'o1', status: 'SHIPPED' });
     expect(service.changeStatus).toHaveBeenCalledWith('o1', 'SHIPPED');
+  });
+
+  it("reads any shopper's order with its lines", async () => {
+    const { admin, service } = setup();
+
+    await expect(admin.get(params)).resolves.toEqual({ id: 'o1', items: [] });
+    expect(service.getAny).toHaveBeenCalledWith('o1');
   });
 
   it('is for admins only', () => {

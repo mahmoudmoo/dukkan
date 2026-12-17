@@ -13,6 +13,7 @@ import { configureApp } from '../../src/app.setup';
 import { PUBLIC_CACHE_CONTROL } from '../../src/catalog/catalog.controller';
 import { buildSearchText } from '../../src/common/text/normalize';
 import { QueryVectorCache } from '../../src/search/query-vector-cache';
+import { searchQueryHash } from '../../src/search/search-log';
 import { useTestDatabase } from '../db';
 import { createCategory, createProduct, fakeEmbedding } from '../factories';
 
@@ -122,6 +123,19 @@ describe('GET /search (integration)', () => {
     ]);
     expect(slugsOf(response)).toEqual(['wool-blanket']);
     expect(response).toMatchObject({ query: 'Cozy winter', degraded: false });
+  });
+
+  it('counts each search for the overview by its hash and result count, never its text', async () => {
+    const home = await createCategory(db.prisma, { key: 'home' });
+    await product(home.id, { slug: 'desk-lamp', nameEn: 'Desk Lamp' }, GRIND);
+
+    await search({ q: 'Desk lamp' });
+
+    const rows = await db.prisma.searchLog.findMany();
+    expect(rows).toEqual([
+      expect.objectContaining({ queryHash: searchQueryHash('desk lamp'), resultCount: 1 }),
+    ]);
+    expect(JSON.stringify(rows).toLowerCase()).not.toContain('lamp');
   });
 
   it('finds a product by its words, Arabic spelling and prefixes folded, without a percent', async () => {

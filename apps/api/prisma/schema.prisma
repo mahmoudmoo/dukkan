@@ -234,6 +234,7 @@ model Order {
   @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([createdAt])
 }
 
 /// A line of an order. Name, price and photo are copied at checkout so later catalog edits never
@@ -284,6 +285,7 @@ model AssistantMessage {
   conversation AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([conversationId, createdAt])
+  @@index([createdAt])
 }
 
 /// Audit log of every tool the model called: what, with which arguments, what came back, how
@@ -334,4 +336,15 @@ model RateLimitBucket {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([expiresAt])
+}
+
+/// One storefront search, counted for the admin overview. Holds no query text and no shopper:
+/// only a SHA-256 of the normalized query (to count repeats) and how many products it found.
+model SearchLog {
+  id          String   @id @default(cuid(2))
+  queryHash   String
+  resultCount Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
 }

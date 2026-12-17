@@ -174,6 +174,17 @@ describe('OrdersRepository (unit)', () => {
     );
   });
 
+  it('finds any order by id for admins, with its lines', async () => {
+    const { repository, order } = setup();
+    await repository.findById('o1');
+    const [args] = order.findUnique.mock.calls[0] as [
+      { where: unknown; select: Record<string, unknown> },
+    ];
+    expect(args.where).toEqual({ id: 'o1' });
+    expect(args.select).toMatchObject({ address: true, phone: true });
+    expect(args.select.items).toBeDefined();
+  });
+
   it('lists every order, or those of one status', async () => {
     const { repository, order } = setup();
     await repository.listAll(undefined, 1, 20);

@@ -48,6 +48,17 @@ export class OrdersService {
     return toOrderDetail(order);
   }
 
+  /**
+   * Any shopper's order with its lines and shipping address, for the admin's expanded row.
+   *
+   * @throws NotFoundException 404 `ORDER_NOT_FOUND`.
+   */
+  async getAny(id: string): Promise<OrderDetail> {
+    const order = await this.orders.findById(id);
+    if (!order) throw notFound();
+    return toOrderDetail(order);
+  }
+
   async listAll(query: AdminOrderListQuery): Promise<AdminOrderPage> {
     const { items, total } = await this.orders.listAll(
       query.status,

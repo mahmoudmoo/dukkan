@@ -16,6 +16,8 @@ import {
   AdminOrderPageSchema,
   type AdminOrderSummary,
   AdminOrderSummarySchema,
+  type OrderDetail,
+  OrderDetailSchema,
   OrderStatusUpdateSchema,
 } from '@dukkan/shared';
 
@@ -42,6 +44,15 @@ export class AdminOrdersController {
   @ApiOkResponse(doc(AdminOrderPageSchema))
   list(@Query() query: AdminOrderListQueryDto): Promise<AdminOrderPage> {
     return this.orders.listAll(query);
+  }
+
+  @Get(':id')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'One order with its lines and shipping address' })
+  @ApiOkResponse(doc(OrderDetailSchema))
+  @ApiNotFoundResponse({ description: '`ORDER_NOT_FOUND`' })
+  get(@Param() params: OrderIdParamsDto): Promise<OrderDetail> {
+    return this.orders.getAny(params.id);
   }
 
   @Patch(':id/status')
