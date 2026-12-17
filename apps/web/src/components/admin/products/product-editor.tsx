@@ -41,7 +41,7 @@ export function ProductEditor({
       <EmptyState
         title={t('notFound')}
         action={
-          <Link href="/admin/products" className="text-primary font-semibold underline">
+          <Link href="/admin/products" className="text-primary-hover font-semibold underline">
             {t('back')}
           </Link>
         }

@@ -158,7 +158,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
       <Link
         href={PRODUCTS_PATH}
         onClick={leaveOrAsk}
-        className="text-primary inline-flex min-h-11 items-center gap-1.5 self-start font-semibold underline-offset-2 hover:underline"
+        className="text-primary-hover inline-flex min-h-11 items-center gap-1.5 self-start font-semibold underline-offset-2 hover:underline"
       >
         <DirectionalIcon icon={ArrowLeft} />
         {t('back')}
