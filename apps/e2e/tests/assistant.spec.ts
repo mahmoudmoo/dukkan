@@ -2,6 +2,15 @@ import { expect, test } from '../src/fixtures';
 import { nameIn } from '../src/fixtures/seed-data';
 import { message } from '../src/support/messages';
 
+import type { Page } from '@playwright/test';
+
+/**
+ * The header's cart badge. While the drawer (a modal dialog) is open the rest of the page is
+ * hidden from assistive tech, so the header has no `banner` role to find it by; the badge is
+ * still on screen, which is what the shopper sees change.
+ */
+const cartBadge = (page: Page) => page.getByTestId('cart-count');
+
 /** What the shopper types to ask for the bottle by name ("add …" / "ضيف …"). */
 const addRequest = (lang: 'ar' | 'en', name: string) =>
   lang === 'ar' ? `ضيف ${name}` : `add the ${name}`;
@@ -13,7 +22,6 @@ test('the assistant finds products and adds one to the cart only after "Yes"', a
   seedData,
   a11y,
   assistant,
-  storeHeader,
   cartPage,
 }) => {
   const { bottle } = seedData.sports.products;
@@ -28,11 +36,11 @@ test('the assistant finds products and adds one to the cart only after "Yes"', a
   await assistant.ask(addRequest(lang, bottleName));
   await expect(assistant.confirmCard).toContainText(bottleName);
   // Nothing is in the cart until the shopper says yes.
-  await expect(storeHeader.cartCount).toHaveText('0');
+  await expect(cartBadge(page)).toHaveText('0');
   await a11y.expectNoSeriousViolations(page);
 
   await assistant.answer(true);
-  await expect(storeHeader.cartCount).toHaveText('1');
+  await expect(cartBadge(page)).toHaveText('1');
   await assistant.log.getByRole('link', { name: message(lang, 'assistant.viewCart') }).click();
   await expect(page).toHaveURL(`/${lang}/cart`);
   await expect(assistant.root).toBeHidden();
@@ -84,5 +92,7 @@ test('"Ask the assistant about this" asks about the product on the page', async 
   await assistant.ask(lang === 'ar' ? 'ضيفه' : 'add it');
   await expect(assistant.confirmCard).toContainText(bottleName);
   await assistant.answer(true);
+  await expect(cartBadge(page)).toHaveText('1');
+  await page.keyboard.press('Escape');
   await expect(storeHeader.cartCount).toHaveText('1');
 });
