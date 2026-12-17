@@ -1,14 +1,21 @@
 'use client';
 
+import { RotateCcw } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useState } from 'react';
 
 import { OrderStatusChip } from '@/components/orders/order-status-chip';
+import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableCell, TableHeaderCell } from '@/components/ui/table';
+import { useToast } from '@/components/ui/toast';
 import { Link } from '@/i18n/navigation';
 import { type Locale } from '@/i18n/routing';
+import { useResetDemo } from '@/lib/admin/demo-api';
 import { useAdminOverview } from '@/lib/admin/orders-api';
+import { ApiRequestError } from '@/lib/api/client';
 import { formatNumber, formatPrice } from '@/lib/format';
 import { ADMIN_LOW_STOCK_THRESHOLD, type AdminOverview } from '@dukkan/shared';
 
@@ -141,8 +148,69 @@ function OverviewContent({ overview }: { overview: AdminOverview }) {
 }
 
 /**
+ * "Reset demo data": puts the public demo back as seeded, after a confirmation, since it deletes
+ * orders. The API allows one reset a minute.
+ */
+function DemoReset() {
+  const t = useTranslations('admin.overview');
+  const toast = useToast();
+  const reset = useResetDemo();
+  const [confirming, setConfirming] = useState(false);
+
+  const run = () => {
+    reset.mutate(undefined, {
+      onSuccess: ({ productsRestored, ordersDeleted }) => {
+        setConfirming(false);
+        toast.show(t('resetDemoDone', { products: productsRestored, orders: ordersDeleted }));
+      },
+      onError: (error) => {
+        setConfirming(false);
+        const tooSoon = error instanceof ApiRequestError && error.status === 429;
+        toast.show(t(tooSoon ? 'resetDemoTooSoon' : 'resetDemoFailed'), 'error');
+      },
+    });
+  };
+
+  return (
+    <section
+      aria-labelledby="demo-data-title"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#E4DEF5] bg-white p-[18px]"
+    >
+      <div className="flex max-w-prose flex-col gap-1">
+        <h2 id="demo-data-title" className="font-display text-[17px] font-bold">
+          {t('demoTitle')}
+        </h2>
+        <p className="text-[13px] text-[#5B4F7A]">{t('demoHelp')}</p>
+      </div>
+      <Button
+        variant="secondary"
+        onClick={() => {
+          setConfirming(true);
+        }}
+      >
+        <RotateCcw aria-hidden className="size-4" />
+        {t('resetDemo')}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={(next) => {
+          if (!reset.isPending) setConfirming(next);
+        }}
+        title={t('resetDemoConfirmTitle')}
+        description={t('resetDemoConfirmBody')}
+        confirmLabel={t('resetDemoConfirm')}
+        cancelLabel={t('resetDemoCancel')}
+        destructive
+        loading={reset.isPending}
+        onConfirm={run}
+      />
+    </section>
+  );
+}
+
+/**
  * Admin overview (prototype `a-overview`): today's numbers in Cairo time as KPI cards, and the
- * five newest orders, each linking to its open row on the orders page.
+ * five newest orders, each linking to its open row on the orders page; then the demo reset.
  */
 export function OverviewView() {
   const t = useTranslations('admin.overview');
@@ -172,6 +240,7 @@ export function OverviewView() {
       ) : (
         <OverviewContent overview={overview.data} />
       )}
+      <DemoReset />
     </div>
   );
 }

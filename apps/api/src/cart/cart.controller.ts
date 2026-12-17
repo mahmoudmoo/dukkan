@@ -21,13 +21,16 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 
 import { type Cart, CART_CSRF_HEADER, CART_CSRF_VALUE, CartSchema } from '@dukkan/shared';
 
 import { AllowGuest } from '../auth/decorators/allow-guest.decorator';
 import { OptionalUser } from '../auth/decorators/current-user.decorator';
+import { UserThrottlerGuard } from '../common/throttler/user-throttler.guard';
 import { CartCookies } from './cart-cookies';
 import { CartCsrfGuard } from './cart-csrf.guard';
 import { type CartResult, CartService, type Shopper } from './cart.service';
@@ -35,6 +38,12 @@ import { CartAddItemDto, CartItemParamsDto, CartSetQuantityDto } from './dto/car
 
 import type { AuthPrincipal } from '../auth/principal';
 import type { Request, Response } from 'express';
+
+/**
+ * Cart writes per signed-in user (guests: per IP). A person changes a cart a few times a minute;
+ * this only stops a script hammering the stock checks.
+ */
+export const CART_WRITE_RATE_LIMIT = { limit: 120, ttl: 60_000 } as const;
 
 const CART_DOC = { schema: z.toJSONSchema(CartSchema) as Record<string, unknown> };
 const CSRF_DOC = {
@@ -71,8 +80,10 @@ export class CartController {
 
   @Post('items')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(CartCsrfGuard)
+  @UseGuards(CartCsrfGuard, UserThrottlerGuard)
+  @Throttle({ default: CART_WRITE_RATE_LIMIT })
   @ApiHeader(CSRF_DOC)
+  @ApiTooManyRequestsResponse({ description: 'More than 120 cart changes a minute' })
   @ApiOperation({
     summary: 'Add units of a product',
     description: 'Adds to an existing line; a line is capped at 10 and at the units in stock.',
@@ -91,8 +102,10 @@ export class CartController {
   }
 
   @Patch('items/:productId')
-  @UseGuards(CartCsrfGuard)
+  @UseGuards(CartCsrfGuard, UserThrottlerGuard)
+  @Throttle({ default: CART_WRITE_RATE_LIMIT })
   @ApiHeader(CSRF_DOC)
+  @ApiTooManyRequestsResponse({ description: 'More than 120 cart changes a minute' })
   @ApiOperation({ summary: "Set a line's quantity (capped at the units in stock); 0 removes it" })
   @ApiOkResponse(CART_DOC)
   @ApiNotFoundResponse({ description: '`PRODUCT_NOT_FOUND`: not in this cart, or hidden' })
@@ -113,8 +126,10 @@ export class CartController {
   }
 
   @Delete('items/:productId')
-  @UseGuards(CartCsrfGuard)
+  @UseGuards(CartCsrfGuard, UserThrottlerGuard)
+  @Throttle({ default: CART_WRITE_RATE_LIMIT })
   @ApiHeader(CSRF_DOC)
+  @ApiTooManyRequestsResponse({ description: 'More than 120 cart changes a minute' })
   @ApiOperation({ summary: 'Remove a product from the cart' })
   @ApiOkResponse(CART_DOC)
   @ApiForbiddenResponse({ description: 'Missing CSRF header or disallowed origin' })
@@ -131,8 +146,10 @@ export class CartController {
   }
 
   @Delete()
-  @UseGuards(CartCsrfGuard)
+  @UseGuards(CartCsrfGuard, UserThrottlerGuard)
+  @Throttle({ default: CART_WRITE_RATE_LIMIT })
   @ApiHeader(CSRF_DOC)
+  @ApiTooManyRequestsResponse({ description: 'More than 120 cart changes a minute' })
   @ApiOperation({ summary: 'Empty the cart' })
   @ApiOkResponse(CART_DOC)
   @ApiForbiddenResponse({ description: 'Missing CSRF header or disallowed origin' })

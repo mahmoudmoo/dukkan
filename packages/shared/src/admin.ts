@@ -32,3 +32,14 @@ export const AdminOverviewSchema = z.object({
   recentOrders: z.array(AdminOrderSummarySchema).max(RECENT_ORDERS_COUNT),
 });
 export type AdminOverview = z.infer<typeof AdminOverviewSchema>;
+
+/** What `POST /admin/reset-demo` put back. Counts only; no names or ids. */
+export const DemoResetResultSchema = z.object({
+  /** Seeded products whose price, stock, photo, text or visibility were restored. */
+  productsRestored: z.number().int().nonnegative(),
+  /** Orders removed: every order but the demo shopper's sample ones. */
+  ordersDeleted: z.number().int().nonnegative(),
+  /** The demo shopper's sample orders, re-created as seeded. */
+  sampleOrdersSeeded: z.number().int().nonnegative(),
+});
+export type DemoResetResult = z.infer<typeof DemoResetResultSchema>;

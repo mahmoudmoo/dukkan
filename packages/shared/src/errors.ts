@@ -73,6 +73,8 @@ export const ErrorCode = {
    * the daily safety cap is reached). The rest of the store keeps working.
    */
   ASSISTANT_UNAVAILABLE: 'ASSISTANT_UNAVAILABLE',
+  /** 503: this deployment has no `CRON_SECRET`, so the daily housekeeping endpoint is off. */
+  CRON_DISABLED: 'CRON_DISABLED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

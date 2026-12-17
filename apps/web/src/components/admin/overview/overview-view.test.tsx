@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { refreshStoreCatalog } from '@/lib/catalog/refresh';
 import { api } from '@/test/fixtures';
 import { server } from '@/test/msw/server';
 import { renderWithIntl } from '@/test/render';
@@ -13,6 +14,9 @@ import en from '../../../../messages/en.json';
 import { OverviewView } from './overview-view';
 
 vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation')).navigation('/admin'));
+vi.mock('@/lib/catalog/refresh', () => ({
+  refreshStoreCatalog: vi.fn(() => Promise.resolve(true)),
+}));
 
 function order(overrides: Partial<AdminOrderSummary> = {}): AdminOrderSummary {
   return {
@@ -74,7 +78,7 @@ describe.each([
 
   it("shows today's KPIs in the prototype's cards and the newest orders", async () => {
     serve(() => HttpResponse.json(overview));
-    renderWithIntl(<OverviewView />, locale);
+    renderWithIntl(<OverviewView />, locale, { toasts: true });
 
     const kpis = await screen.findByRole('list', { name: t.kpisLabel });
     expect(within(kpis).getAllByRole('listitem')).toHaveLength(5);
@@ -119,7 +123,7 @@ describe.each([
         recentOrders: [],
       }),
     );
-    renderWithIntl(<OverviewView />, locale);
+    renderWithIntl(<OverviewView />, locale, { toasts: true });
 
     expect(await screen.findByText(t.noOrders)).toBeInTheDocument();
     expect(screen.getByTestId('kpi-orders')).toHaveTextContent(
@@ -135,7 +139,7 @@ describe.each([
         { status: 500 },
       ),
     );
-    renderWithIntl(<OverviewView />, locale);
+    renderWithIntl(<OverviewView />, locale, { toasts: true });
     expect(screen.getByTestId('overview-loading')).toBeInTheDocument();
 
     expect(await screen.findByText(t.loadError)).toBeInTheDocument();
@@ -144,5 +148,106 @@ describe.each([
 
     expect(await screen.findByTestId('kpi-sales')).toBeInTheDocument();
     expect(calls()).toBe(1);
+  });
+});
+
+describe('OverviewView demo reset', () => {
+  const t = en.admin.overview;
+
+  function serveReset(answers: Response[]) {
+    let calls = 0;
+    server.use(
+      http.post(api('/admin/reset-demo'), () => {
+        calls += 1;
+        return answers.shift() ?? new HttpResponse(null, { status: 500 });
+      }),
+    );
+    return () => calls;
+  }
+
+  it('asks before resetting; keeping the data sends nothing', async () => {
+    serve(() => HttpResponse.json(overview));
+    const calls = serveReset([]);
+    const user = userEvent.setup();
+    renderWithIntl(<OverviewView />, 'en', { toasts: true });
+
+    const section = await screen.findByRole('region', { name: t.demoTitle });
+    expect(within(section).getByText(t.demoHelp)).toBeInTheDocument();
+    await user.click(within(section).getByRole('button', { name: t.resetDemo }));
+    const dialog = await screen.findByRole('dialog', { name: t.resetDemoConfirmTitle });
+    expect(dialog).toHaveTextContent(t.resetDemoConfirmBody);
+    await user.click(within(dialog).getByRole('button', { name: t.resetDemoCancel }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(calls()).toBe(0);
+  });
+
+  it('resets after confirming, reloads the numbers and refreshes the store', async () => {
+    const overviewCalls = serve(() => HttpResponse.json(overview));
+    const calls = serveReset([
+      HttpResponse.json({ productsRestored: 2, ordersDeleted: 1, sampleOrdersSeeded: 2 }),
+    ]);
+    const user = userEvent.setup();
+    renderWithIntl(<OverviewView />, 'en', { toasts: true });
+
+    await user.click(await screen.findByRole('button', { name: t.resetDemo }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: t.resetDemoConfirm }));
+
+    expect(
+      await screen.findByText('Demo data reset: 2 products restored, 1 order deleted.'),
+    ).toBeInTheDocument();
+    expect(calls()).toBe(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(refreshStoreCatalog).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(overviewCalls()).toBe(2);
+    });
+  });
+
+  it('says so in Arabic when nothing needed restoring', async () => {
+    serve(() => HttpResponse.json(overview));
+    serveReset([
+      HttpResponse.json({ productsRestored: 0, ordersDeleted: 0, sampleOrdersSeeded: 2 }),
+    ]);
+    const user = userEvent.setup();
+    const tAr = ar.admin.overview;
+    renderWithIntl(<OverviewView />, 'ar', { toasts: true });
+
+    await user.click(await screen.findByRole('button', { name: tAr.resetDemo }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: tAr.resetDemoConfirm,
+      }),
+    );
+
+    expect(
+      await screen.findByText('البيانات رجعت: المنتجات كانت زي الأول، ومفيش طلبات اتمسحت.'),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [429, t.resetDemoTooSoon],
+    [500, t.resetDemoFailed],
+  ])('explains a %i answer', async (status, message) => {
+    serve(() => HttpResponse.json(overview));
+    serveReset([
+      HttpResponse.json(
+        { error: { code: 'RATE_LIMITED', message: 'x', requestId: 'r1' } },
+        { status },
+      ),
+    ]);
+    const user = userEvent.setup();
+    renderWithIntl(<OverviewView />, 'en', { toasts: true });
+
+    await user.click(await screen.findByRole('button', { name: t.resetDemo }));
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: t.resetDemoConfirm,
+      }),
+    );
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

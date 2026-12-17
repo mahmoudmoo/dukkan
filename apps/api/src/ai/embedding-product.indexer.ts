@@ -3,6 +3,7 @@ import { waitUntil } from '@vercel/functions';
 
 import { type ProductIndexer } from '../catalog/product-indexer';
 import { Clock } from '../common/time/clock';
+import { type BackfillReport, runEmbeddingBackfill } from './embedding-backfill';
 import { EmbeddingError, EmbeddingProvider } from './embedding-provider';
 import { IndexingQueue } from './indexing-queue';
 import { buildProductDocument, documentHash } from './product-document';
@@ -52,6 +53,20 @@ export class EmbeddingProductIndexer implements ProductIndexer, OnApplicationShu
     const ids = await this.products.listStaleIds(REINDEX_BATCH_LIMIT);
     this.schedule(ids);
     return ids.length;
+  }
+
+  /**
+   * Embeds up to `limit` PENDING or FAILED products now, one at a time, and reports the outcomes
+   * (the daily cron). Unlike `reindexStale` it waits, so the caller can log real counts.
+   */
+  retryStale(limit: number): Promise<BackfillReport> {
+    return runEmbeddingBackfill(
+      {
+        listStaleIds: (max) => this.products.listStaleIds(max),
+        indexProduct: (id) => this.indexProduct(id),
+      },
+      limit,
+    );
   }
 
   /** Resolves when every scheduled product has been handled (tests, shutdown). */

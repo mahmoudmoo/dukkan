@@ -226,6 +226,19 @@ describe('EmbeddingProductIndexer scheduling', () => {
     expect(repository.findForIndexing.mock.calls).toEqual([['p1'], ['p2']]);
   });
 
+  it('retries stale products now, up to the limit, and reports each outcome', async () => {
+    const { indexer, repository } = makeIndexer();
+    repository.findForIndexing.mockImplementation((id: string) =>
+      Promise.resolve(id === 'p1' ? product() : null),
+    );
+
+    const report = await indexer.retryStale(7);
+
+    expect(repository.listStaleIds).toHaveBeenCalledWith(7);
+    expect(report).toEqual({ total: 2, indexed: 1, unchanged: 0, failed: 0, superseded: 1 });
+    expect(waitUntil).not.toHaveBeenCalled();
+  });
+
   it('schedules nothing when no product is stale', async () => {
     const { indexer, repository } = makeIndexer();
     repository.listStaleIds.mockResolvedValue([]);

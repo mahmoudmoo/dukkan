@@ -121,6 +121,45 @@ erDiagram
 idempotent: rows are found by natural key and only created when missing, so it never overwrites
 admin edits. Embeddings stay `PENDING` until the indexer (DUK-14) fills them.
 
+**Reset.** The public demo drifts as visitors place orders and the admin edits products. "Reset demo
+data" on the admin overview (`POST /admin/reset-demo`, ADMIN, once a minute) and
+`pnpm --filter @dukkan/api demo:reset` run the same transaction (`src/ops/demo-reset.ts`): the 13
+seeded products get their seeded text, price, stock, photo and visibility back (a deleted one is
+re-created), every order except the demo shopper's two samples is deleted, and the samples are
+written again. Users, carts and products an admin added are kept. A product whose text changed is
+set back to `PENDING` and indexed again.
+
+## Daily cron
+
+Vercel Cron (Hobby: one run a day) calls `GET /internal/cron/daily` at 03:00 UTC with
+`Authorization: Bearer $CRON_SECRET` (`apps/api/vercel.json`). The guard compares SHA-256 digests in
+constant time; without `CRON_SECRET` the endpoint answers 503 `CRON_DISABLED`. Each step is one
+idempotent bulk statement, runs even if another fails, and logs counts only:
+
+| Step                     | What it does                                                      |
+| ------------------------ | ----------------------------------------------------------------- |
+| Expire assistant actions | `PENDING` proposals past `expiresAt` become `EXPIRED`             |
+| Guest carts              | carts with no account untouched for more than 30 days are deleted |
+| Conversations            | assistant conversations with no message for more than 30 days go  |
+| Embeddings               | up to 50 `PENDING` or `FAILED` products are embedded again        |
+| Search log               | rows older than 90 days are deleted                               |
+
+A failed step makes the run answer 500, so it shows as failed in the Vercel dashboard.
+
+## Rate limits
+
+Counters live in Postgres (`RateLimit`, `PostgresThrottlerStorage`), so every serverless instance
+shares them. A limited request gets 429 `RATE_LIMITED`.
+
+| Route                                   | Limit                                                            | Counted per             |
+| --------------------------------------- | ---------------------------------------------------------------- | ----------------------- |
+| Auth (`/auth/*`: sign-in, sign-up, ...) | 5 a minute (`AUTH_RATE_LIMIT`, max 5)                            | IP                      |
+| Cart writes (`POST/PATCH/DELETE /cart`) | 120 a minute                                                     | signed-in user, else IP |
+| Checkout (`POST /checkout`)             | 10 a minute                                                      | signed-in user          |
+| Search (`GET /search`)                  | 30 a minute                                                      | IP                      |
+| Assistant messages                      | 15 per 10 minutes, and a daily store cap (`ASSISTANT_DAILY_CAP`) | cart (guest or account) |
+| Admin reindex, demo reset               | 1 a minute each                                                  | admin                   |
+
 ## Search
 
 _Added in DUK-13/DUK-14 (embeddings, hybrid search)._

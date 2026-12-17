@@ -205,7 +205,9 @@ export {
 export {
   ADMIN_LOW_STOCK_THRESHOLD,
   AdminOverviewSchema,
+  DemoResetResultSchema,
   RECENT_ORDERS_COUNT,
   STORE_TIME_ZONE,
   type AdminOverview,
+  type DemoResetResult,
 } from './admin';

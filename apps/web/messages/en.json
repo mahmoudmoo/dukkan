@@ -212,7 +212,17 @@
       "recentOrders": "Recent orders",
       "seeAll": "All orders →",
       "noOrders": "No orders yet.",
-      "openOrder": "Open order {number}"
+      "openOrder": "Open order {number}",
+      "demoTitle": "Demo data",
+      "demoHelp": "Puts the 13 sample products and the demo shopper's two orders back as they were seeded. Every other order is deleted; accounts and products you added stay.",
+      "resetDemo": "Reset demo data",
+      "resetDemoConfirmTitle": "Reset the demo data?",
+      "resetDemoConfirmBody": "Prices, stock and photos of the sample products go back to the seeded values, and every order except the demo shopper's two is deleted. This can't be undone.",
+      "resetDemoConfirm": "Reset",
+      "resetDemoCancel": "Keep the data",
+      "resetDemoDone": "Demo data reset: {products, plural, =0 {products already as seeded} one {# product restored} other {# products restored}}, {orders, plural, =0 {no orders deleted} one {# order deleted} other {# orders deleted}}.",
+      "resetDemoTooSoon": "You can reset once a minute. Try again shortly.",
+      "resetDemoFailed": "Couldn't reset the demo data. Nothing was changed; try again."
     },
     "products": {
       "metaTitle": "Admin products",

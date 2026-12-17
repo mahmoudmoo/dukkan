@@ -113,7 +113,8 @@ export async function seedDemo(options: SeedDemoOptions): Promise<SeedDemoResult
   return result;
 }
 
-function productData(product: DemoProduct, slug: string, categoryId: string) {
+/** A seeded product's row as the seed writes it (the demo reset restores the same values). */
+export function productData(product: DemoProduct, slug: string, categoryId: string) {
   return {
     slug,
     nameAr: product.nameAr,
@@ -131,8 +132,9 @@ function productData(product: DemoProduct, slug: string, categoryId: string) {
   };
 }
 
-async function createDemoOrder(
-  prisma: PrismaClient,
+/** Writes one of the demo shopper's sample orders, dated `daysAgo` before `now`. */
+export async function createDemoOrder(
+  prisma: Pick<PrismaClient, 'order'>,
   userId: string,
   order: DemoOrder,
   products: ReadonlyMap<number, Product>,

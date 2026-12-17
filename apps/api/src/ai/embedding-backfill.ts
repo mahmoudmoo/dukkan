@@ -11,14 +11,17 @@ export const BACKFILL_LIMIT = 10_000;
 /**
  * Embeds every PENDING or FAILED product once, one at a time (gentle on the provider's rate
  * limit). A product that fails stays FAILED and is not retried in the same run, so the run always
- * ends; the admin reindex or the next deploy tries it again.
+ * ends; the admin reindex, the daily cron (at most `limit`) or the next deploy tries it again.
  */
-export async function runEmbeddingBackfill(deps: {
-  listStaleIds: (limit: number) => Promise<string[]>;
-  indexProduct: (productId: string) => Promise<IndexOutcome>;
-}): Promise<BackfillReport> {
+export async function runEmbeddingBackfill(
+  deps: {
+    listStaleIds: (limit: number) => Promise<string[]>;
+    indexProduct: (productId: string) => Promise<IndexOutcome>;
+  },
+  limit: number = BACKFILL_LIMIT,
+): Promise<BackfillReport> {
   const report: BackfillReport = { total: 0, indexed: 0, unchanged: 0, failed: 0, superseded: 0 };
-  for (const id of await deps.listStaleIds(BACKFILL_LIMIT)) {
+  for (const id of await deps.listStaleIds(limit)) {
     const outcome = await deps.indexProduct(id);
     report.total += 1;
     // eslint-disable-next-line security/detect-object-injection -- outcome is a closed union
