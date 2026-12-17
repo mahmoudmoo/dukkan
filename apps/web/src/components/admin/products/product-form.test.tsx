@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { refreshStoreCatalog } from '@/lib/catalog/refresh';
 import { api } from '@/test/fixtures';
 import { server } from '@/test/msw/server';
 import { router } from '@/test/navigation';
@@ -17,6 +18,9 @@ import { ProductForm } from './product-form';
 vi.mock('@/i18n/navigation', async () =>
   (await import('@/test/navigation')).navigation('/admin/products/new'),
 );
+vi.mock('@/lib/catalog/refresh', () => ({
+  refreshStoreCatalog: vi.fn(() => Promise.resolve(true)),
+}));
 
 const categories = [
   { key: 'sports', name: 'Sports' },
@@ -64,6 +68,7 @@ function serveUpload(
 
 beforeEach(() => {
   router.push.mockReset();
+  vi.mocked(refreshStoreCatalog).mockClear();
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
 });
@@ -145,6 +150,8 @@ describe.each([
       active: false,
     });
     expect(await screen.findByText(t.saved)).toBeInTheDocument();
+    // The store drops its cached catalog, so the new product shows there on the next visit.
+    expect(refreshStoreCatalog).toHaveBeenCalledOnce();
   });
 
   it('checks the picked image before uploading, and previews a good one', async () => {
@@ -251,6 +258,30 @@ describe('ProductForm editing', () => {
       expect(router.push).toHaveBeenCalledWith('/admin/products');
     });
     expect(body).toEqual({ priceEgp: 399 });
+    expect(refreshStoreCatalog).toHaveBeenCalledOnce();
+  });
+
+  it('still saves when the store cannot drop its cached catalog', async () => {
+    vi.mocked(refreshStoreCatalog).mockRejectedValueOnce(new Error('offline'));
+    server.use(
+      http.patch(api(`/admin/products/${stored.id}`), () =>
+        HttpResponse.json({ ...stored, stock: 3, embeddingStatus: 'PENDING' }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithIntl(<ProductForm categories={categories} product={stored} />, 'en', {
+      toasts: true,
+    });
+
+    const stock = field('Stock');
+    await user.clear(stock);
+    await user.type(stock, '3');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledWith('/admin/products');
+    });
+    expect(await screen.findByText('Saved — re-indexing for search')).toBeInTheDocument();
   });
 
   it('goes back without a request when nothing changed', async () => {

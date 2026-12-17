@@ -150,6 +150,9 @@ export class AdminProductsPage extends BasePage {
     });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', String(active));
+    // The toast comes once the store has dropped its cached catalog.
+    const toast = this.t(active ? 'shown' : 'hidden').replace('{name}', name);
+    await expect(this.page.getByText(toast)).toBeVisible();
   }
 
   /** Waits for the row's chip to go from "Indexing…" to "Indexed" (the table polls every 3 s). */

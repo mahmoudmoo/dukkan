@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { refreshStoreCatalog } from '@/lib/catalog/refresh';
 import { api } from '@/test/fixtures';
 import { server } from '@/test/msw/server';
 import { renderWithIntl } from '@/test/render';
@@ -15,6 +16,9 @@ import { ProductsView, REINDEX_COOLDOWN_MS } from './products-view';
 vi.mock('@/i18n/navigation', async () =>
   (await import('@/test/navigation')).navigation('/admin/products'),
 );
+vi.mock('@/lib/catalog/refresh', () => ({
+  refreshStoreCatalog: vi.fn(() => Promise.resolve(true)),
+}));
 
 const categories = [
   { key: 'sports', name: 'Sports' },
@@ -64,6 +68,7 @@ const rows = () => screen.getAllByTestId('admin-product-row');
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.mocked(refreshStoreCatalog).mockClear();
 });
 
 describe.each([
@@ -220,6 +225,8 @@ describe.each([
     expect(patched).toEqual({ active: false });
     const name = locale === 'ar' ? 'سجادة يوجا' : 'Yoga Mat';
     expect(await screen.findByText(t.hidden.replace('{name}', name))).toBeInTheDocument();
+    // The store drops its cached catalog, so the product leaves it on the next visit.
+    expect(refreshStoreCatalog).toHaveBeenCalledOnce();
   });
 
   it('says so when the switch fails', async () => {
@@ -240,6 +247,7 @@ describe.each([
     const name = locale === 'ar' ? 'سجادة يوجا' : 'Yoga Mat';
     expect(await screen.findByText(t.toggleFailed.replace('{name}', name))).toBeInTheDocument();
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+    expect(refreshStoreCatalog).not.toHaveBeenCalled();
   });
 });
 

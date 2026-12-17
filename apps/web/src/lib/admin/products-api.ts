@@ -10,6 +10,7 @@ import {
 import { useRef } from 'react';
 
 import { apiFetch } from '@/lib/api/client';
+import { refreshStoreCatalog } from '@/lib/catalog/refresh';
 import {
   AdminProductPageSchema,
   AdminProductSchema,
@@ -116,7 +117,10 @@ export function useSaveProduct() {
       ),
     onSuccess: async (saved) => {
       rememberSaved(queryClient, saved);
-      await queryClient.invalidateQueries({ queryKey: [...ADMIN_PRODUCTS_KEY, 'list'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [...ADMIN_PRODUCTS_KEY, 'list'] }),
+        refreshStore(),
+      ]);
     },
   });
 }
@@ -132,10 +136,20 @@ export function useSetProductActive() {
           body: { active },
         }),
       ),
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
       rememberSaved(queryClient, saved);
+      await refreshStore();
     },
   });
+}
+
+/** Tells the store to drop its cached catalog; a failure only means the store catches up later. */
+async function refreshStore(): Promise<void> {
+  try {
+    await refreshStoreCatalog();
+  } catch {
+    // The store's catalog cache expires within a minute anyway.
+  }
 }
 
 /** `POST /admin/products/reindex`: re-embeds every PENDING or FAILED product (once a minute). */

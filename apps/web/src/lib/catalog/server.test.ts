@@ -5,6 +5,7 @@ import { categories, productDetail, productPage, productSummary } from '@/test/f
 import { TEST_API_URL } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 
+import { CATALOG_CACHE_TAG } from './cache-tag';
 import {
   CatalogUnavailableError,
   fetchCategories,
@@ -21,6 +22,17 @@ afterEach(() => {
 });
 
 describe('catalog server reads', () => {
+  it('caches each read for a minute under the catalog tag, so an admin save can drop it', async () => {
+    server.use(http.get(`${TEST_API_URL}/categories`, () => HttpResponse.json(categories)));
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    await fetchCategories();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      `${TEST_API_URL}/categories`,
+      expect.objectContaining({ next: { revalidate: 60, tags: [CATALOG_CACHE_TAG] } }),
+    );
+    fetchSpy.mockRestore();
+  });
+
   it('reads and validates the categories', async () => {
     server.use(http.get(`${TEST_API_URL}/categories`, () => HttpResponse.json(categories)));
     await expect(fetchCategories()).resolves.toEqual(categories);

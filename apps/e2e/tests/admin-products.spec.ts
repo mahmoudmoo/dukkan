@@ -1,3 +1,4 @@
+import { E2E } from '../src/env';
 import { expect, test } from '../src/fixtures';
 import { nameIn } from '../src/fixtures/seed-data';
 import { type ProductDraft } from '../src/pages/admin-products-page';
@@ -13,6 +14,7 @@ import { message } from '../src/support/messages';
 test('create with a photo → indexed and searchable; new price on the store; hidden when off', async ({
   page,
   lang,
+  browser,
   signedInAs,
   a11y,
   adminProducts: admin,
@@ -70,12 +72,23 @@ test('create with a photo → indexed and searchable; new price on the store; hi
   await expect(product.heading).toHaveText(name);
   await expect(page.getByRole('main')).toContainText('650');
 
-  // Deactivate: it leaves the search results (searched from the browser, so never cached).
+  // Deactivate: a shopper (a fresh browser, with nothing cached) no longer finds it.
   await admin.goto();
   await admin.search(token);
   await admin.setActive(name, false);
-  await search.goto();
-  await expect(search.heading).toBeVisible();
-  await expect(page.getByTestId('result-count')).not.toBeEmpty();
-  await expect(search.productLink(name)).toHaveCount(0);
+  const { locale } = testInfo.project.use;
+  const shopper = await browser.newContext({
+    baseURL: E2E.webUrl,
+    ...(locale === undefined ? {} : { locale }),
+  });
+  const shopperPage = await shopper.newPage();
+  const shopperSearch = new SearchPage(shopperPage, lang, token);
+  await shopperSearch.goto();
+  await expect(shopperPage.getByTestId('result-count')).not.toBeEmpty();
+  await expect(shopperSearch.productLink(name)).toHaveCount(0);
+  await new ProductPage(shopperPage, lang, slug ?? '').goto();
+  await expect(shopperPage.getByRole('heading', { level: 1 })).toHaveText(
+    message(lang, 'common.notFoundTitle'),
+  );
+  await shopper.close();
 });
