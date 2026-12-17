@@ -19,12 +19,14 @@ vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation')).nav
 const catalog = vi.hoisted(() => ({
   fetchCategories: vi.fn(),
   fetchProducts: vi.fn(),
+  fetchSimilarProducts: vi.fn(),
 }));
 vi.mock('@/lib/catalog/server', () => catalog);
 
 beforeEach(() => {
   catalog.fetchCategories.mockReset().mockResolvedValue(categories);
   catalog.fetchProducts.mockReset();
+  catalog.fetchSimilarProducts.mockReset();
 });
 
 function show(element: ReactElement, locale: TestLocale = 'en') {
@@ -83,40 +85,47 @@ describe('home sections', () => {
 describe('SimilarProducts', () => {
   const current = productDetail();
 
-  it('lists other products of the category, without the current one', async () => {
-    catalog.fetchProducts.mockResolvedValue(
-      productPage([
-        productSummary(),
-        productSummary({
-          id: 'p2',
-          slug: 'lamp',
-          nameAr: 'أباجورة',
-          nameEn: 'Lamp',
-          priceEgp: 450,
-        }),
-      ]),
-    );
-    show(await SimilarProducts({ product: current, locale: 'ar' }), 'ar');
-    expect(catalog.fetchProducts).toHaveBeenCalledWith({
-      category: 'electronics',
-      sort: 'featured',
-      pageSize: 5,
-    });
-    expect(screen.getAllByRole('link')).toHaveLength(1);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/p/lamp');
-    expect(screen.getByText('450 ج.م')).toBeInTheDocument();
+  it.each([
+    ['en', 'Similar products', 'EGP 450'],
+    ['ar', 'منتجات مشابهة', '450 ج.م'],
+  ] as const)('lists the products close in meaning (%s)', async (locale, heading, price) => {
+    catalog.fetchSimilarProducts.mockResolvedValue([
+      productSummary({ id: 'p2', slug: 'lamp', nameAr: 'أباجورة', nameEn: 'Lamp', priceEgp: 450 }),
+      productSummary({ id: 'p3', slug: 'mug', nameAr: 'مج', nameEn: 'Mug', priceEgp: 120 }),
+    ]);
+    const element = await SimilarProducts({ product: current, locale });
+    if (element === null) throw new Error('expected the similar products section');
+    show(element, locale);
+
+    expect(catalog.fetchSimilarProducts).toHaveBeenCalledWith(current.slug, 4);
+    expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument();
+    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/p/lamp',
+      '/p/mug',
+    ]);
+    expect(screen.getByText(price)).toBeInTheDocument();
+    expect(screen.getByText(locale === 'ar' ? 'أباجورة' : 'Lamp')).toBeInTheDocument();
   });
 
-  it('says when there is nothing similar yet', async () => {
-    catalog.fetchProducts.mockResolvedValue(productPage([productSummary()]));
-    show(await SimilarProducts({ product: current, locale: 'en' }));
-    expect(screen.getByText(messagesFor('en').catalog.product.similarEmpty)).toBeInTheDocument();
+  it.each([
+    ['there is nothing similar', []],
+    ['the product is gone', null],
+  ])('leaves the whole section out when %s', async (_label, items) => {
+    catalog.fetchSimilarProducts.mockResolvedValue(items);
+    await expect(SimilarProducts({ product: current, locale: 'en' })).resolves.toBeNull();
   });
 
-  it('shows an error when the API fails', async () => {
-    catalog.fetchProducts.mockRejectedValue(new Error('down'));
-    show(await SimilarProducts({ product: current, locale: 'en' }));
+  it('shows an error under the heading when the API fails', async () => {
+    catalog.fetchSimilarProducts.mockRejectedValue(new Error('down'));
+    const element = await SimilarProducts({ product: current, locale: 'en' });
+    if (element === null) throw new Error('expected the similar products section');
+    show(element);
+    expect(screen.getByRole('heading', { name: 'Similar products' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    show(<SimilarProductsSkeleton />);
+  });
+
+  it('keeps the heading above the loading row', () => {
+    show(<SimilarProductsSkeleton title="Similar products" />);
+    expect(screen.getByRole('heading', { name: 'Similar products' })).toBeInTheDocument();
   });
 });

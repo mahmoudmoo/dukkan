@@ -55,3 +55,27 @@ export const SearchResponseSchema = z.object({
   degraded: z.boolean(),
 });
 export type SearchResponse = z.infer<typeof SearchResponseSchema>;
+
+/** `GET /products/:slug/similar` result count: default and hard cap. */
+export const SIMILAR_LIMIT_DEFAULT = 4;
+export const SIMILAR_LIMIT_MAX = 8;
+
+/** Query of `GET /products/:slug/similar`. */
+export const SimilarProductsQuerySchema = z.object({
+  limit: queryInt(1, SIMILAR_LIMIT_MAX).default(SIMILAR_LIMIT_DEFAULT),
+});
+export type SimilarProductsQuery = z.infer<typeof SimilarProductsQuerySchema>;
+
+/**
+ * How the similar products were chosen: by the stored vectors (`meaning`), or, while the product
+ * has no indexed vector yet, the newest products of its category (`category`).
+ */
+export const SimilarBasisSchema = z.enum(['meaning', 'category']);
+export type SimilarBasis = z.infer<typeof SimilarBasisSchema>;
+
+/** `GET /products/:slug/similar`: other active products, closest first; never the product itself. */
+export const SimilarProductsResponseSchema = z.object({
+  items: z.array(ProductSummarySchema),
+  basis: SimilarBasisSchema,
+});
+export type SimilarProductsResponse = z.infer<typeof SimilarProductsResponseSchema>;

@@ -59,8 +59,16 @@ test('home → category → product, with the price filter on the way', async ({
   await expect(product.heading).toHaveText(nameIn(shoes.name, lang));
   await expect(page.getByRole('main')).toContainText(shoes.price);
   await expect(page.getByText(message(lang, 'catalog.product.inStock'))).toBeVisible();
-  // The other two sports products are the similar ones.
-  await expect(product.similar.getByRole('link')).toHaveCount(2);
+  // Similar products come from the stored vectors (fake embeddings here): four other products,
+  // with the bottle and the mat among them, never the shoes themselves.
+  await expect(product.similar.getByRole('link')).toHaveCount(4);
+  await expect(
+    product.similar.getByRole('link', { name: nameIn(bottle.name, lang) }),
+  ).toBeVisible();
+  await expect(product.similar.getByRole('link', { name: nameIn(mat.name, lang) })).toBeVisible();
+  await expect(product.similar.getByRole('link', { name: nameIn(shoes.name, lang) })).toHaveCount(
+    0,
+  );
   await expectImagesLoaded(page);
   await a11y.expectNoSeriousViolations(page);
 
