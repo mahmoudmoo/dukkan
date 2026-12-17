@@ -1,0 +1,178 @@
+import { GEMINI_API_BASE, type GeminiDeps } from './gemini-embedding.provider';
+import {
+  type GenerateOptions,
+  LlmError,
+  type LlmMessage,
+  LlmProvider,
+  type LlmRequest,
+  type LlmToolCall,
+  type LlmTurn,
+} from './llm-provider';
+
+export const GEMINI_CHAT_MODEL = 'gemini-2.5-flash';
+/** One attempt may take this long; the caller's own deadline (20 s for the assistant) wins. */
+export const GEMINI_CHAT_TIMEOUT_MS = 15_000;
+/** Retries after the first attempt, for 429, 5xx, timeouts and network errors. */
+export const GEMINI_CHAT_MAX_RETRIES = 2;
+const BACKOFF_BASE_MS = 400;
+
+const defaultDeps: GeminiDeps = {
+  fetch: (input, init) => fetch(input, init),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  random: Math.random,
+};
+
+interface GeminiPart {
+  text?: unknown;
+  thought?: unknown;
+  functionCall?: { name?: unknown; args?: unknown };
+}
+
+interface GenerateContentResponse {
+  candidates?: { content?: { parts?: unknown } }[];
+  promptFeedback?: { blockReason?: unknown };
+}
+
+/** Our conversation in Gemini's `contents` shape. Tool answers travel as a user turn. */
+export function toGeminiContents(messages: readonly LlmMessage[]): unknown[] {
+  return messages.map((message) => {
+    switch (message.role) {
+      case 'user':
+        return { role: 'user', parts: [{ text: message.text }] };
+      case 'tool':
+        return {
+          role: 'user',
+          parts: message.results.map((result) => ({
+            functionResponse: { name: result.name, response: result.response },
+          })),
+        };
+      case 'model': {
+        // The model's own parts go back unchanged: Gemini checks their thought signatures.
+        if (Array.isArray(message.raw)) return { role: 'model', parts: message.raw as unknown[] };
+        const parts: unknown[] = [];
+        if (message.text !== undefined) parts.push({ text: message.text });
+        for (const call of message.toolCalls ?? []) {
+          parts.push({ functionCall: { name: call.name, args: call.args } });
+        }
+        return { role: 'model', parts };
+      }
+    }
+  });
+}
+
+/**
+ * Reads the first candidate. A prompt Gemini blocked (safety) has no candidate: that is an empty
+ * turn, which the assistant answers with its polite fallback, not an outage.
+ *
+ * @throws LlmError `LLM_BAD_RESPONSE` when the body is not the documented shape.
+ */
+export function fromGeminiResponse(body: unknown): LlmTurn {
+  const response = body as GenerateContentResponse | null;
+  if (response === null || typeof response !== 'object') {
+    throw new LlmError('LLM_BAD_RESPONSE');
+  }
+  const candidate = response.candidates?.[0];
+  if (candidate === undefined) {
+    if (response.promptFeedback?.blockReason !== undefined) return { toolCalls: [] };
+    throw new LlmError('LLM_BAD_RESPONSE');
+  }
+  const parts = candidate.content?.parts ?? [];
+  if (!Array.isArray(parts)) throw new LlmError('LLM_BAD_RESPONSE');
+  const texts: string[] = [];
+  const toolCalls: LlmToolCall[] = [];
+  for (const part of parts as GeminiPart[]) {
+    if (part.functionCall !== undefined) {
+      if (typeof part.functionCall.name !== 'string') throw new LlmError('LLM_BAD_RESPONSE');
+      toolCalls.push({ name: part.functionCall.name, args: part.functionCall.args ?? {} });
+    } else if (typeof part.text === 'string' && part.thought !== true) {
+      texts.push(part.text);
+    }
+  }
+  const text = texts.join('').trim();
+  return { text: text === '' ? undefined : text, toolCalls, raw: parts };
+}
+
+function isRetryable(error: unknown): boolean {
+  return (
+    error instanceof LlmError &&
+    (error.code === 'LLM_RATE_LIMITED' ||
+      error.code === 'LLM_UPSTREAM_ERROR' ||
+      error.code === 'LLM_TIMEOUT')
+  );
+}
+
+/**
+ * Gemini chat with function calling through the REST `generateContent` endpoint. The key travels
+ * in a header (never the URL, which reaches logs); thinking is off so a round answers in about a
+ * second; 429, 5xx and timeouts are retried with backoff and jitter until the caller's signal
+ * aborts.
+ */
+export class GeminiLlmProvider extends LlmProvider {
+  readonly model = GEMINI_CHAT_MODEL;
+
+  constructor(
+    private readonly apiKey: string | undefined,
+    private readonly deps: GeminiDeps = defaultDeps,
+  ) {
+    super();
+  }
+
+  async generate(request: LlmRequest, options: GenerateOptions = {}): Promise<LlmTurn> {
+    if (this.apiKey === undefined) throw new LlmError('LLM_DISABLED');
+    const { signal } = options;
+    for (let retry = 0; ; retry += 1) {
+      try {
+        return await this.call(this.apiKey, request, signal);
+      } catch (error) {
+        // The caller gave up: no retry, whatever the error was.
+        if (signal?.aborted === true) throw new LlmError('LLM_TIMEOUT');
+        if (retry >= GEMINI_CHAT_MAX_RETRIES || !isRetryable(error)) throw error;
+        const ceiling = BACKOFF_BASE_MS * 2 ** retry;
+        await this.deps.sleep(Math.round(ceiling / 2 + this.deps.random() * (ceiling / 2)));
+      }
+    }
+  }
+
+  private async call(
+    apiKey: string,
+    request: LlmRequest,
+    signal: AbortSignal | undefined,
+  ): Promise<LlmTurn> {
+    const timeout = AbortSignal.timeout(GEMINI_CHAT_TIMEOUT_MS);
+    let response: Response;
+    try {
+      response = await this.deps.fetch(
+        `${GEMINI_API_BASE}/models/${GEMINI_CHAT_MODEL}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: request.system }] },
+            contents: toGeminiContents(request.messages),
+            tools: [{ functionDeclarations: request.tools }],
+            toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+            generationConfig: {
+              temperature: request.temperature,
+              maxOutputTokens: request.maxOutputTokens,
+              thinkingConfig: { thinkingBudget: 0 },
+            },
+          }),
+          signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
+        },
+      );
+    } catch {
+      throw new LlmError('LLM_TIMEOUT');
+    }
+    if (response.status === 429) throw new LlmError('LLM_RATE_LIMITED', 429);
+    if (response.status >= 500) throw new LlmError('LLM_UPSTREAM_ERROR', response.status);
+    // 400 (bad request), 401/403 (key invalid or not allowed): retrying would not help.
+    if (!response.ok) throw new LlmError('LLM_REJECTED', response.status);
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      throw new LlmError('LLM_BAD_RESPONSE', response.status);
+    }
+    return fromGeminiResponse(body);
+  }
+}

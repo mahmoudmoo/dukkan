@@ -62,6 +62,17 @@ export const ErrorCode = {
   ORDER_NOT_FOUND: 'ORDER_NOT_FOUND',
   /** 409: the order's status cannot move that way (e.g. a shipped order cannot be cancelled). */
   INVALID_STATUS_TRANSITION: 'INVALID_STATUS_TRANSITION',
+  /** 404: no such assistant action in this shopper's cart (another cart's action looks the same). */
+  ACTION_NOT_FOUND: 'ACTION_NOT_FOUND',
+  /** 409: the assistant's proposal is older than 10 minutes; ask the assistant again. */
+  ACTION_EXPIRED: 'ACTION_EXPIRED',
+  /** 409: the proposal was already confirmed or rejected the other way. */
+  ACTION_ALREADY_HANDLED: 'ACTION_ALREADY_HANDLED',
+  /**
+   * 503: the assistant cannot answer right now (the AI model is down, slow or not configured, or
+   * the daily safety cap is reached). The rest of the store keeps working.
+   */
+  ASSISTANT_UNAVAILABLE: 'ASSISTANT_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

@@ -31,6 +31,8 @@ describe('validateEnv', () => {
       BLOB_PROVIDER: 'vercel',
       BLOB_LOCAL_DIR: '../web/public/uploads',
       EMBEDDING_PROVIDER: 'gemini',
+      AI_PROVIDER: 'gemini',
+      ASSISTANT_DAILY_CAP: 200,
     });
   });
 
@@ -261,6 +263,30 @@ describe('validateEnv', () => {
       );
       const invalid = { ...validEnv, EMBEDDING_PROVIDER: 'fake', GEMINI_API_KEY: 'gemini-secret' };
       expect(() => validateEnv(invalid)).not.toThrow(/gemini-secret/);
+    });
+  });
+
+  describe('assistant', () => {
+    it('defaults to the Gemini chat model in production and the fake elsewhere', () => {
+      expect(validateEnv(validEnv).AI_PROVIDER).toBe('gemini');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'development' }).AI_PROVIDER).toBe('fake');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'test' }).AI_PROVIDER).toBe('fake');
+    });
+
+    it('refuses the fake assistant in production only', () => {
+      expect(() => validateEnv({ ...validEnv, AI_PROVIDER: 'fake' })).toThrow(
+        /AI_PROVIDER: cannot be "fake"/,
+      );
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'development', AI_PROVIDER: 'gemini' }).AI_PROVIDER,
+      ).toBe('gemini');
+    });
+
+    it('reads the daily cap and refuses a cap below 1', () => {
+      expect(validateEnv({ ...validEnv, ASSISTANT_DAILY_CAP: '50' }).ASSISTANT_DAILY_CAP).toBe(50);
+      expect(() => validateEnv({ ...validEnv, ASSISTANT_DAILY_CAP: '0' })).toThrow(
+        /ASSISTANT_DAILY_CAP/,
+      );
     });
   });
 

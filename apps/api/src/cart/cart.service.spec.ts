@@ -392,6 +392,47 @@ describe('CartService', () => {
     });
   });
 
+  describe('ensureCart and findCartId', () => {
+    it('creates a guest cart for a new guest and hands its id to the cookie', async () => {
+      const { service, repository } = makeService();
+
+      const result = await service.ensureCart({});
+
+      expect(repository.createGuestCart).toHaveBeenCalledWith(result.cartId);
+      expect(result.guestCartId).toBe(result.cartId);
+    });
+
+    it("reuses a guest's live cart and refreshes the cookie", async () => {
+      const { service, repository } = makeService({
+        findGuestCartId: jest.fn().mockResolvedValue('g1'),
+      });
+
+      await expect(service.ensureCart({ guestCartId: 'g1' })).resolves.toEqual({
+        cartId: 'g1',
+        guestCartId: 'g1',
+      });
+      expect(repository.createGuestCart).not.toHaveBeenCalled();
+    });
+
+    it('uses the account cart and never a cookie for a signed-in shopper', async () => {
+      const { service } = makeService();
+      await expect(service.ensureCart({ userId: 'u1', guestCartId: 'g1' })).resolves.toEqual({
+        cartId: 'user-cart',
+      });
+    });
+
+    it('finds an existing cart without creating one', async () => {
+      const { service, repository } = makeService({
+        findUserCartId: jest.fn().mockResolvedValue('user-cart'),
+      });
+
+      await expect(service.findCartId({ userId: 'u1' })).resolves.toBe('user-cart');
+      await expect(service.findCartId({})).resolves.toBeNull();
+      expect(repository.ensureUserCart).not.toHaveBeenCalled();
+      expect(repository.createGuestCart).not.toHaveBeenCalled();
+    });
+  });
+
   describe('mergeGuestCart', () => {
     it('does nothing without a cookie or for an expired guest cart', async () => {
       const { service, repository } = makeService();

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 
+import { AssistantModule } from './assistant/assistant.module';
 import { AuthModule } from './auth/auth.module';
 import { CartModule } from './cart/cart.module';
 import { CatalogModule } from './catalog/catalog.module';
@@ -32,6 +33,7 @@ import { UsersModule } from './users/users.module';
     SearchModule,
     CartModule,
     OrdersModule,
+    AssistantModule,
     MediaModule,
     HealthModule,
   ],
