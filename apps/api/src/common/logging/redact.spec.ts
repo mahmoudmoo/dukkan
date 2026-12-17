@@ -54,6 +54,29 @@ describe('log redaction', () => {
     expect(JSON.stringify(line)).not.toMatch(/hunter2|owner@example\.com/);
   });
 
+  it('redacts the card number and CVC of a checkout, however deep they are logged', () => {
+    const { logger, lines } = captureLogger();
+    const payment = { cardNumber: '4242424242424242', expMonth: 12, expYear: 2030, cvc: '123' };
+
+    logger.info({
+      cardNumber: payment.cardNumber,
+      payment,
+      body: { payment },
+      req: { body: { payment, shipping: { city: 'Cairo' } } },
+    });
+
+    const line = lines()[0];
+    expect(line).toMatchObject({
+      cardNumber: REDACTED,
+      payment: { cardNumber: REDACTED, cvc: REDACTED, expMonth: 12 },
+      body: { payment: { cardNumber: REDACTED, cvc: REDACTED } },
+      req: {
+        body: { payment: { cardNumber: REDACTED, cvc: REDACTED }, shipping: { city: 'Cairo' } },
+      },
+    });
+    expect(JSON.stringify(line)).not.toMatch(/4242424242424242|"123"/);
+  });
+
   it('redacts session tokens and password hashes (auth module)', () => {
     const { logger, lines } = captureLogger();
 

@@ -40,10 +40,28 @@ export const ErrorCode = {
   UPLOADS_DISABLED: 'UPLOADS_DISABLED',
   /** 404: the product does not exist or is no longer for sale (or is not in this cart). */
   PRODUCT_NOT_FOUND: 'PRODUCT_NOT_FOUND',
-  /** 409: the product has no units left. */
+  /**
+   * 409: the product has no units left (cart), or fewer than the cart asks for (checkout, where
+   * `details` lists the product ids: `{ path: 'productId', message: <id> }`).
+   */
   OUT_OF_STOCK: 'OUT_OF_STOCK',
   /** 409: the cart already holds `CART_MAX_LINES` different products. */
   CART_FULL: 'CART_FULL',
+  /** 400: checkout with an empty cart. */
+  CART_EMPTY: 'CART_EMPTY',
+  /**
+   * 409: at checkout, a cart line's product is no longer for sale; `details` lists the product
+   * ids like `OUT_OF_STOCK`. The shopper reviews the cart and tries again.
+   */
+  CART_CHANGED: 'CART_CHANGED',
+  /** 402: the test card was declined (or is not one of the test cards); nothing was charged. */
+  PAYMENT_DECLINED: 'PAYMENT_DECLINED',
+  /** 422: this `Idempotency-Key` was already used for a checkout with a different body. */
+  IDEMPOTENCY_MISMATCH: 'IDEMPOTENCY_MISMATCH',
+  /** 404: no such order, or it belongs to another shopper. */
+  ORDER_NOT_FOUND: 'ORDER_NOT_FOUND',
+  /** 409: the order's status cannot move that way (e.g. a shipped order cannot be cancelled). */
+  INVALID_STATUS_TRANSITION: 'INVALID_STATUS_TRANSITION',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

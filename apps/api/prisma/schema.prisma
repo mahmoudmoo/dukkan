@@ -215,6 +215,9 @@ model Order {
   address        String
   paymentStatus  PaymentStatus @default(PENDING)
   paymentRef     String?
+  /// Card brand and last 4 digits only, for the receipt: the card number and CVC are never stored.
+  cardBrand      String?
+  cardLast4      String?
   /// Client-supplied Idempotency-Key; a retry with the same key returns the same order.
   idempotencyKey String
   /// SHA-256 of the request body, so the same key with a different body is rejected.
@@ -230,7 +233,7 @@ model Order {
   @@index([status, createdAt])
 }
 
-/// A line of an order. Name and price are copied at checkout so later catalog edits never
+/// A line of an order. Name, price and photo are copied at checkout so later catalog edits never
 /// change a past order.
 model OrderItem {
   id        String @id @default(cuid(2))
@@ -239,6 +242,7 @@ model OrderItem {
   nameAr    String
   nameEn    String
   priceEgp  Int
+  imageUrl  String
   quantity  Int
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
