@@ -53,6 +53,9 @@ jobs:
         env:
           MEDIA: '1'
         run: pnpm exec playwright test --project 'media-*' --workers 1 --retries 0
+      # GitHub's Ubuntu image ships no ffmpeg.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Make the GIF
         working-directory: apps/e2e/media-out
         run: |
