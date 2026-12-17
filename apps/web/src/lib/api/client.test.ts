@@ -28,6 +28,28 @@ describe('apiFetch', () => {
     expect(contentType).toBe('application/json');
   });
 
+  it('sends a multipart body with the browser-chosen content type', async () => {
+    let contentType: string | null = null;
+    let fileType: string | undefined;
+    server.use(
+      http.post(url('/upload'), async ({ request }) => {
+        contentType = request.headers.get('content-type');
+        const file = (await request.formData()).get('file');
+        // jsdom's File reaches the handler renamed `blob`: its type proves the file came through.
+        fileType = typeof file === 'string' || file === null ? undefined : file.type;
+        return HttpResponse.json({ url: '/uploads/a.png' }, { status: 201 });
+      }),
+    );
+    const formData = new FormData();
+    formData.append('file', new File(['x'], 'a.png', { type: 'image/png' }));
+
+    await expect(apiFetch('/upload', { method: 'POST', formData })).resolves.toEqual({
+      url: '/uploads/a.png',
+    });
+    expect(contentType).toMatch(/^multipart\/form-data; boundary=/);
+    expect(fileType).toBe('image/png');
+  });
+
   it('sends extra headers, with or without a body', async () => {
     const seen: (string | null)[] = [];
     server.use(

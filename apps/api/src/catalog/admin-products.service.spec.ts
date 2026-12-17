@@ -114,6 +114,28 @@ describe('AdminProductsService.list', () => {
   });
 });
 
+describe('AdminProductsService.get', () => {
+  it('answers the product with its category key and embedding status', async () => {
+    const { service, repository } = makeService();
+
+    await expect(service.get('p1')).resolves.toMatchObject({
+      id: 'p1',
+      categoryKey: 'electronics',
+      embeddingStatus: 'PENDING',
+      discountPercent: 19,
+    });
+    expect(repository.findProductById).toHaveBeenCalledWith('p1');
+  });
+
+  it('answers 404 NOT_FOUND for an unknown id', async () => {
+    const { service } = makeService({ findProductById: jest.fn().mockResolvedValue(null) });
+
+    const error = await errorOf(service.get('missing'));
+    expect(error).toBeInstanceOf(NotFoundException);
+    expect(error.getResponse()).toMatchObject({ code: ErrorCode.NOT_FOUND });
+  });
+});
+
 describe('AdminProductsService.create', () => {
   it('saves with a slug from the English name and searchText, then notifies the indexer', async () => {
     const { service, repository, indexer } = makeService();

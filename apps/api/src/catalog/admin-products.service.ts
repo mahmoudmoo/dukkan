@@ -68,6 +68,19 @@ export class AdminProductsService {
   }
 
   /**
+   * One product as the admin edit form shows it, inactive or not.
+   *
+   * @throws NotFoundException for an unknown id.
+   */
+  async get(id: string): Promise<AdminProduct> {
+    const product = await this.catalog.findProductById(id);
+    if (!product) {
+      throw this.notFound();
+    }
+    return toAdminProduct(product);
+  }
+
+  /**
    * Creates a product with a unique slug derived from its English name (`power-bank`,
    * `power-bank-2`, …), then asks the indexer to embed it.
    *

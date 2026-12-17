@@ -16,6 +16,7 @@ import type { AdminProductsService } from './admin-products.service';
 function makeController() {
   const service = {
     list: jest.fn().mockResolvedValue({ items: [] }),
+    get: jest.fn().mockResolvedValue({ id: 'p1' }),
     create: jest.fn().mockResolvedValue({ id: 'p1' }),
     update: jest.fn().mockResolvedValue({ id: 'p1' }),
     reindex: jest.fn().mockResolvedValue({ queued: 4 }),
@@ -33,6 +34,15 @@ describe('AdminProductsController', () => {
     await controller.list(Object.assign(new AdminProductListQueryDto(), { query: 'mat', page: 2 }));
 
     expect(service.list).toHaveBeenCalledWith({ query: 'mat', page: 2 });
+  });
+
+  it('reads the product named in the path', async () => {
+    const { controller, service } = makeController();
+
+    await expect(
+      controller.get(Object.assign(new ProductIdParamsDto(), { id: 'p1' })),
+    ).resolves.toEqual({ id: 'p1' });
+    expect(service.get).toHaveBeenCalledWith('p1');
   });
 
   it('creates from the validated body', async () => {
