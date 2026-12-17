@@ -34,6 +34,7 @@ const PASSWORD = 'correct horse battery';
 class ControllableProvider extends EmbeddingProvider {
   private readonly fake = new FakeEmbeddingProvider();
   readonly model = this.fake.model;
+  readonly minRelevantSimilarity = this.fake.minRelevantSimilarity;
   failing = false;
   calls = 0;
 

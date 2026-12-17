@@ -106,6 +106,29 @@ const ORDER_BY = new Map<ProductSort, Prisma.Sql>([
   ['newest', Prisma.sql`p."createdAt" DESC, p."id" ASC`],
 ]);
 
+/**
+ * The columns of a product card, for raw queries over `"Product" p JOIN "Category" c` (the
+ * listing and both legs of search select exactly these, so a card looks the same everywhere).
+ */
+export const PRODUCT_SUMMARY_COLUMNS = Prisma.sql`p."id", p."slug", p."nameAr", p."nameEn",
+  c."key" AS "categoryKey", p."priceEgp", p."compareAtPriceEgp", p."imageUrl", p."stock"`;
+
+/**
+ * WHERE conditions for products the storefront may show, over `"Product" p JOIN "Category" c`.
+ * Inactive products are filtered here, in SQL, so no caller can forget it and leak a hidden
+ * product. Filter values are bound parameters, never spliced text.
+ */
+export function activeProductConditions(filter: ActiveProductFilter): Prisma.Sql {
+  const conditions = [Prisma.sql`p."active" = true`];
+  if (filter.categoryKey !== undefined) {
+    conditions.push(Prisma.sql`c."key" = ${filter.categoryKey}`);
+  }
+  if (filter.maxPriceEgp !== undefined) {
+    conditions.push(Prisma.sql`p."priceEgp" <= ${filter.maxPriceEgp}`);
+  }
+  return Prisma.join(conditions, ' AND ');
+}
+
 const ADMIN_PRODUCT_SELECT = {
   id: true,
   slug: true,
@@ -157,10 +180,7 @@ export class CatalogRepository {
     return this.prisma.category.findUnique({ where: { key }, select: { id: true } });
   }
 
-  /**
-   * One page of active products. Inactive products are filtered here, in SQL, so no caller can
-   * forget it and leak a hidden product to the storefront.
-   */
+  /** One page of active products (see `activeProductConditions`). */
   listActiveProducts(
     filter: ActiveProductFilter,
     sort: ProductSort,
@@ -169,11 +189,10 @@ export class CatalogRepository {
     // The Map covers every ProductSort, so the fallback is unreachable; it keeps the type total.
     const orderBy = ORDER_BY.get(sort) ?? Prisma.sql`p."id" ASC`;
     return this.prisma.$queryRaw<ProductSummaryRecord[]>`
-      SELECT p."id", p."slug", p."nameAr", p."nameEn", c."key" AS "categoryKey", p."priceEgp",
-             p."compareAtPriceEgp", p."imageUrl", p."stock"
+      SELECT ${PRODUCT_SUMMARY_COLUMNS}
       FROM "Product" p
       JOIN "Category" c ON c."id" = p."categoryId"
-      WHERE ${this.activeWhere(filter)}
+      WHERE ${activeProductConditions(filter)}
       ORDER BY ${orderBy}
       LIMIT ${page.limit} OFFSET ${page.offset}`;
   }
@@ -183,19 +202,8 @@ export class CatalogRepository {
       SELECT count(*)::int AS "total"
       FROM "Product" p
       JOIN "Category" c ON c."id" = p."categoryId"
-      WHERE ${this.activeWhere(filter)}`;
+      WHERE ${activeProductConditions(filter)}`;
     return row?.total ?? 0;
-  }
-
-  private activeWhere(filter: ActiveProductFilter): Prisma.Sql {
-    const conditions = [Prisma.sql`p."active" = true`];
-    if (filter.categoryKey !== undefined) {
-      conditions.push(Prisma.sql`c."key" = ${filter.categoryKey}`);
-    }
-    if (filter.maxPriceEgp !== undefined) {
-      conditions.push(Prisma.sql`p."priceEgp" <= ${filter.maxPriceEgp}`);
-    }
-    return Prisma.join(conditions, ' AND ');
   }
 
   /** An active product by slug; `null` for unknown and inactive alike (no existence leak). */

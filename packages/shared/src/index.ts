@@ -154,3 +154,16 @@ export {
   type CheckoutFormOutput,
   type CheckoutFormValues,
 } from './checkout-form';
+export {
+  MatchedBySchema,
+  SEARCH_LIMIT_DEFAULT,
+  SEARCH_LIMIT_MAX,
+  SEARCH_QUERY_MAX_LENGTH,
+  SearchQuerySchema,
+  SearchResponseSchema,
+  SearchResultSchema,
+  type MatchedBy,
+  type SearchQuery,
+  type SearchResponse,
+  type SearchResult,
+} from './search';
