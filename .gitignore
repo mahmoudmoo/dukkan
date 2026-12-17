@@ -14,6 +14,7 @@ next-env.d.ts
 coverage/
 playwright-report/
 test-results/
+media-out/
 blob-report/
 
 # env — only the documented example is committed

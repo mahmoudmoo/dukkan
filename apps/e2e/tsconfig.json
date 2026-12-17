@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "playwright.config.ts", "eslint.config.mjs"]
+  "include": ["src", "tests", "media", "playwright.config.ts", "eslint.config.mjs"]
 }
