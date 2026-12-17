@@ -35,12 +35,14 @@ test('create with a photo → indexed and searchable; new price on the store; hi
   await admin.expectLocalized();
   await expect(admin.heading).toHaveText(message(lang, 'admin.products.title'));
   await expect(admin.table).toBeVisible();
+  await admin.expectNoSidewaysOverflow();
   await a11y.expectNoSeriousViolations(page);
 
   // Create: the list shows it "Indexing…", then "Indexed" without a reload.
   await admin.openNew();
   await admin.fill(draft);
   await admin.uploadImage();
+  await admin.expectNoSidewaysOverflow();
   await a11y.expectNoSeriousViolations(page);
   await admin.save();
   await admin.search(token);

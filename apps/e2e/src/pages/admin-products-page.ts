@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+
 import { expect, type Locator } from '@playwright/test';
 
 import { message } from '../support/messages';
@@ -50,9 +53,47 @@ export class AdminProductsPage extends BasePage {
     await this.page.getByRole('button', { name: this.t('searchSubmit') }).click();
   }
 
-  /** A form control by its label (the required mark is hidden from its name). */
+  /**
+   * A form control by its accessible name. Not `getByLabel`: that matches the label's text,
+   * which ends with the visual required mark; the accessible name leaves the hidden mark out.
+   */
   private field(key: string): Locator {
-    return this.page.getByLabel(this.t(`form.${key}`), { exact: true });
+    return this.page.getByRole(key === 'category' ? 'combobox' : 'textbox', {
+      name: this.t(`form.${key}`),
+      exact: true,
+    });
+  }
+
+  /** Nothing sticks out sideways: on a phone that would zoom the page out and hide controls. */
+  async expectNoSidewaysOverflow(): Promise<void> {
+    const layout = await this.page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const clipped = (element: Element): boolean => {
+        for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+          const overflow = getComputedStyle(parent).overflowX;
+          if (
+            overflow !== 'visible' &&
+            parent !== document.body &&
+            parent !== document.documentElement
+          )
+            return true;
+        }
+        return false;
+      };
+      const outside = [...document.body.querySelectorAll('*')]
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && (box.left < -1 || box.right > width + 1) && !clipped(element);
+        })
+        .slice(0, 5)
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          const label = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`;
+          return `${label.slice(0, 120)} [${String(Math.round(box.left))}, ${String(Math.round(box.right))}]`;
+        });
+      return { width, scrollWidth: document.documentElement.scrollWidth, outside };
+    });
+    expect(layout.scrollWidth, layout.outside.join('\n')).toBeLessThanOrEqual(layout.width);
   }
 
   async openNew(): Promise<void> {
