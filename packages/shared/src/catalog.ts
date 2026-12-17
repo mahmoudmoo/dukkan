@@ -216,6 +216,13 @@ export type AdminProduct = z.infer<typeof AdminProductSchema>;
 export const AdminProductPageSchema = pageOf(AdminProductSchema);
 export type AdminProductPage = z.infer<typeof AdminProductPageSchema>;
 
+/**
+ * `POST /admin/products/reindex` response: how many PENDING or FAILED products were scheduled
+ * for a new search embedding (it runs after the response).
+ */
+export const ReindexResultSchema = z.object({ queued: z.number().int().nonnegative() });
+export type ReindexResult = z.infer<typeof ReindexResultSchema>;
+
 /** `POST /admin/uploads/product-image` response: where the stored image is served from. */
 export const UploadedImageSchema = z.object({ url: z.string() });
 export type UploadedImage = z.infer<typeof UploadedImageSchema>;

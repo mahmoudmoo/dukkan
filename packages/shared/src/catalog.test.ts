@@ -12,6 +12,7 @@ import {
   ProductListQuerySchema,
   ProductSlugParamsSchema,
   ProductUpdateSchema,
+  ReindexResultSchema,
   stockStateOf,
 } from './catalog';
 
@@ -214,5 +215,13 @@ describe('stockStateOf', () => {
     [6, { stockState: 'in_stock', stockLeft: null }],
   ])('stock %i', (stock, expected) => {
     expect(stockStateOf(stock)).toEqual(expected);
+  });
+});
+
+describe('ReindexResultSchema', () => {
+  it('accepts a whole, non-negative count of scheduled products', () => {
+    expect(ReindexResultSchema.parse({ queued: 13 })).toEqual({ queued: 13 });
+    expect(ReindexResultSchema.safeParse({ queued: -1 }).success).toBe(false);
+    expect(ReindexResultSchema.safeParse({ queued: 1.5 }).success).toBe(false);
   });
 });

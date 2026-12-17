@@ -45,12 +45,16 @@ with `success` for that exact commit. A red CI on `main` produces a skipped `Dep
 4. **Seed (first deploy only).** When run by hand with `seed: true`, `pnpm --filter @dukkan/api db:seed`
    creates the demo catalog, the admin and the shopper. It is idempotent (existing rows are left
    alone) and refuses to run without `SEED_ADMIN_PASSWORD` and `SEED_SHOPPER_PASSWORD`.
-5. **API.** `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod --env APP_VERSION=<sha>`
+5. **Embed.** `pnpm --filter @dukkan/api embed:backfill` gives every `PENDING` or `FAILED` product its
+   search vector (all 13 seeded products on the first deploy). It skips itself until the
+   `GEMINI_API_KEY` secret is set, and a product that still fails stays `FAILED` without stopping the
+   deploy (`continue-on-error`); an admin can retry with `POST /admin/products/reindex`.
+6. **API.** `vercel pull` → `vercel build --prod` → `vercel deploy --prebuilt --prod --env APP_VERSION=<sha>`
    (region `fra1`, set in `apps/api/vercel.json`).
-6. **API smoke tests.** `scripts/wait-for-health.mjs` polls `/health` every 10 s until it answers 200
+7. **API smoke tests.** `scripts/wait-for-health.mjs` polls `/health` every 10 s until it answers 200
    **and** `version` equals the deployed SHA (fails after 10 minutes). Then `GET /health/ready` must
    answer 200, which proves the new build reaches Neon through the pooled URL.
-7. **Web.** The same three Vercel commands for `dukkan-web`, then `/ar` and `/en` must answer 200 with
+8. **Web.** The same three Vercel commands for `dukkan-web`, then `/ar` and `/en` must answer 200 with
    `<html lang="ar" dir="rtl">` and `<html lang="en" dir="ltr">`.
 
 To require a manual approval before each release: Settings → Environments → `production` →
@@ -97,10 +101,11 @@ local default.
 | `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses. |
 | `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                           |
 | `BLOB_READ_WRITE_TOKEN`                          | **Secret**, optional. Token of a Vercel Blob store (Storage → Blob). Unset: admin image uploads answer 503.                                                 |
+| `GEMINI_API_KEY`                                 | **Secret**, optional. Google AI Studio key for `gemini-embedding-001`. Unset: products stay `FAILED`, keyword search still works.                           |
+| `EMBEDDING_PROVIDER`                             | Not set: production always uses `gemini` (`fake` is refused there).                                                                                         |
 | `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                         |
 
-Later issues add their variables here when they land: `GEMINI_API_KEY` (DUK-14),
-`BLOB_READ_WRITE_TOKEN` (DUK-8), `CRON_SECRET` (DUK-22). `VERCEL=1` is set by Vercel and makes the API
+Later issues add their variables here when they land: `CRON_SECRET` (DUK-22). `VERCEL=1` is set by Vercel and makes the API
 trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.
 
 ### Vercel — `dukkan-web` (Production)
@@ -122,6 +127,7 @@ trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.
 | `DIRECT_URL`            | `deploy.yml`, database steps | Neon → Connect → **direct** (un-pooled) connection string                       |
 | `SEED_ADMIN_PASSWORD`   | `deploy.yml`, seed step only | Choose one, at least 12 characters. Password of `admin@dukkan.test`.            |
 | `SEED_SHOPPER_PASSWORD` | `deploy.yml`, seed step only | Choose one, at least 12 characters. Password of `shopper@dukkan.test`.          |
+| `GEMINI_API_KEY`        | `deploy.yml`, embed step     | The same key as the API's `GEMINI_API_KEY`. Unset: the step skips itself.       |
 
 CI on pull requests uses none of these.
 
@@ -138,6 +144,9 @@ as the entrypoint. Why: [ADR 0002](adr/0002-bundle-api-function-for-vercel.md).
   added to `EXTERNAL`.
 - **Request body limit: 4.5 MB** per request (Vercel platform limit).
 - **No in-memory state across requests.** Rate limits, sessions and caches live in Postgres or cookies.
+- **Work after the response** (embedding a saved product) runs in an in-process queue kept alive with
+  `waitUntil()` from `@vercel/functions`; it is lost if the instance dies first, and the product then
+  stays `PENDING` until the next backfill or admin reindex.
 - **Database connections:** the Neon pooled URL; migrations need the direct URL.
 - **Cold starts:** the first request after idle boots Nest (~1–2 s); a cold Neon compute adds a few
   seconds more.

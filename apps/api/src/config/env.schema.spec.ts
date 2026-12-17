@@ -30,6 +30,7 @@ describe('validateEnv', () => {
       GOOGLE_TOKEN_VERIFIER: 'google',
       BLOB_PROVIDER: 'vercel',
       BLOB_LOCAL_DIR: '../web/public/uploads',
+      EMBEDDING_PROVIDER: 'gemini',
     });
   });
 
@@ -233,6 +234,33 @@ describe('validateEnv', () => {
       };
       expect(() => validateEnv(invalid)).toThrow(/BLOB_PROVIDER/);
       expect(() => validateEnv(invalid)).not.toThrow(/vercel_blob_rw_secret/);
+    });
+  });
+
+  describe('embeddings', () => {
+    it('defaults to Gemini in production and the deterministic fake elsewhere', () => {
+      expect(validateEnv(validEnv).EMBEDDING_PROVIDER).toBe('gemini');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'development' }).EMBEDDING_PROVIDER).toBe('fake');
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'test' }).EMBEDDING_PROVIDER).toBe('fake');
+    });
+
+    it('refuses the fake embeddings in production only', () => {
+      expect(() => validateEnv({ ...validEnv, EMBEDDING_PROVIDER: 'fake' })).toThrow(
+        /EMBEDDING_PROVIDER: cannot be "fake"/,
+      );
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'development', EMBEDDING_PROVIDER: 'gemini' })
+          .EMBEDDING_PROVIDER,
+      ).toBe('gemini');
+    });
+
+    it('keeps the Gemini key optional and never echoes it', () => {
+      expect(validateEnv(validEnv).GEMINI_API_KEY).toBeUndefined();
+      expect(validateEnv({ ...validEnv, GEMINI_API_KEY: 'gemini-test-key' }).GEMINI_API_KEY).toBe(
+        'gemini-test-key',
+      );
+      const invalid = { ...validEnv, EMBEDDING_PROVIDER: 'fake', GEMINI_API_KEY: 'gemini-secret' };
+      expect(() => validateEnv(invalid)).not.toThrow(/gemini-secret/);
     });
   });
 

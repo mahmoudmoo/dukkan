@@ -34,6 +34,7 @@ cp .env.example .env
 pnpm db:up          # Postgres 16 + pgvector on :5432
 pnpm db:migrate     # apply the committed migrations
 pnpm db:seed        # demo catalog, demo accounts and two past orders (safe to re-run)
+pnpm --filter @dukkan/api embed:backfill   # search vectors for the catalog (fake embeddings locally)
 pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 ```
 
@@ -42,6 +43,9 @@ pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 - Demo accounts: `admin@dukkan.test` and `shopper@dukkan.test`, with the passwords set in
   `SEED_ADMIN_PASSWORD` and `SEED_SHOPPER_PASSWORD` (see `.env.example`).
 - `pnpm db:studio` opens Prisma Studio on the local database.
+- Search vectors come from the deterministic fake locally. To try real Gemini embeddings, put your own
+  `GEMINI_API_KEY` in `.env` and run `pnpm --filter @dukkan/api ai:smoke-embed` (one real call, never
+  run in CI).
 
 ## Scripts
 

@@ -35,9 +35,9 @@ import {
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { UserThrottlerGuard } from '../common/throttler/user-throttler.guard';
 import { CheckoutService } from './checkout.service';
 import { CheckoutDto } from './dto/orders.dto';
-import { UserThrottlerGuard } from './user-throttler.guard';
 
 import type { AuthPrincipal } from '../auth/principal';
 import type { Response } from 'express';
