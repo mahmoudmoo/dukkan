@@ -7,7 +7,11 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   label: string;
 }
 
-/** Scrolls horizontally on small screens instead of squashing columns. */
+/**
+ * Scrolls horizontally on small screens instead of squashing columns. The region is the
+ * containing block of absolutely placed text inside it (such as `sr-only` labels), so that text
+ * scrolls and clips with the table instead of widening the page.
+ */
 export function Table({ className, label, children, ...props }: TableProps) {
   return (
     <div
@@ -15,7 +19,7 @@ export function Table({ className, label, children, ...props }: TableProps) {
       aria-label={label}
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard reachable
       tabIndex={0}
-      className="border-border focus-visible:ring-ring overflow-x-auto rounded-lg border focus-visible:ring-2 focus-visible:outline-none"
+      className="border-border focus-visible:ring-ring relative overflow-x-auto rounded-lg border focus-visible:ring-2 focus-visible:outline-none"
     >
       <table className={cn('w-full border-collapse text-start text-sm', className)} {...props}>
         {children}

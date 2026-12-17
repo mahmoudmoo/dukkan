@@ -15,6 +15,7 @@ import {
   ApiCookieAuth,
   ApiAcceptedResponse,
   ApiCreatedResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -91,6 +92,14 @@ export class AdminProductsController {
   @ApiTooManyRequestsResponse({ description: 'More than one reindex a minute' })
   reindex(): Promise<ReindexResult> {
     return this.products.reindex();
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'One product, inactive ones included, for the edit form' })
+  @ApiOkResponse({ schema: responseSchema(AdminProductSchema) })
+  @ApiNotFoundResponse({ description: 'No product with this id' })
+  get(@Param() params: ProductIdParamsDto): Promise<AdminProduct> {
+    return this.products.get(params.id);
   }
 
   @Patch(':id')

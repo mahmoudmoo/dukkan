@@ -237,6 +237,7 @@ describe('Catalog (integration)', () => {
   describe('admin access', () => {
     it.each([
       ['GET', '/admin/products'],
+      ['GET', '/admin/products/clxxxxxxxxxxxxxxxxxxxxxxx'],
       ['POST', '/admin/products'],
       ['PATCH', '/admin/products/clxxxxxxxxxxxxxxxxxxxxxxx'],
       ['POST', '/admin/uploads/product-image'],
@@ -365,6 +366,29 @@ describe('Catalog (integration)', () => {
       expect(ApiErrorSchema.parse(prices.body).error.details).toContainEqual({
         path: 'compareAtPriceEgp',
         message: 'compareAtMustExceedPrice',
+      });
+      expect(errorCode(missing.body)).toBe('NOT_FOUND');
+    });
+
+    it('reads one product, inactive ones too, for the edit form', async () => {
+      const category = await createCategory(db.prisma, { key: 'sports' });
+      const product = await createProduct(db.prisma, category.id, {
+        slug: 'hidden-mat',
+        active: false,
+      });
+      const cookie = await signIn('ADMIN');
+
+      const res = await admin.get(`/admin/products/${product.id}`, cookie).expect(200);
+      const missing = await admin
+        .get('/admin/products/clxxxxxxxxxxxxxxxxxxxxxxx', cookie)
+        .expect(404);
+      await admin.get('/admin/products/NOT-AN-ID', cookie).expect(400);
+
+      expect(AdminProductSchema.parse(res.body)).toMatchObject({
+        id: product.id,
+        slug: 'hidden-mat',
+        categoryKey: 'sports',
+        active: false,
       });
       expect(errorCode(missing.body)).toBe('NOT_FOUND');
     });

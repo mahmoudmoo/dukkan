@@ -10,12 +10,13 @@ import {
   type ProductSummary,
 } from '@dukkan/shared';
 
+import { CATALOG_CACHE_TAG } from './cache-tag';
 import { productListSearch, type ProductListParams } from './query';
 
 /**
  * Catalog reads for server components. They call the API directly (no browser, no cookies:
  * the catalog is public) and cache each answer for a minute, so a busy page costs the API one
- * request per minute. Every answer is parsed with the shared schemas: a changed API fails
+ * request per minute (an admin save drops them at once, see `refresh.ts`). Every answer is parsed with the shared schemas: a changed API fails
  * loudly here instead of rendering half a page.
  */
 const REVALIDATE_SECONDS = 60;
@@ -31,7 +32,7 @@ export class CatalogUnavailableError extends Error {
 async function getJson(path: string): Promise<unknown> {
   const response = await fetch(`${apiBaseUrl()}${path}`, {
     headers: { accept: 'application/json' },
-    next: { revalidate: REVALIDATE_SECONDS },
+    next: { revalidate: REVALIDATE_SECONDS, tags: [CATALOG_CACHE_TAG] },
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new CatalogUnavailableError(response.status);

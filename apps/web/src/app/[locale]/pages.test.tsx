@@ -8,7 +8,6 @@ import SignInPage, { generateMetadata as signInMetadata } from './(store)/sign-i
 import SignUpPage, { generateMetadata as signUpMetadata } from './(store)/sign-up/page';
 import AdminOrdersPage, { generateMetadata as ordersMetadata } from './admin/orders/page';
 import AdminOverviewPage, { generateMetadata as overviewMetadata } from './admin/page';
-import AdminProductsPage, { generateMetadata as productsMetadata } from './admin/products/page';
 
 import type { ReactElement } from 'react';
 
@@ -92,7 +91,6 @@ describe.each(LOCALES)('admin placeholder pages (%s)', (locale) => {
 
   it.each([
     ['overview', AdminOverviewPage, overviewMetadata, t.overview],
-    ['products', AdminProductsPage, productsMetadata, t.products],
     ['orders', AdminOrdersPage, ordersMetadata, t.orders],
   ] as const)('renders %s with its title', async (_section, Page, metadata, copy) => {
     show(await Page({ params: params(locale) }), locale);
@@ -111,7 +109,6 @@ describe('pages with an unknown locale', () => {
     ['sign-in', () => SignInPage({ params: params('fr'), searchParams })],
     ['sign-up', () => SignUpPage({ params: params('fr'), searchParams })],
     ['admin overview', () => AdminOverviewPage({ params: params('fr') })],
-    ['admin products', () => AdminProductsPage({ params: params('fr') })],
     ['admin orders', () => AdminOrdersPage({ params: params('fr') })],
   ])('%s answers 404', async (_name, page) => {
     await expect(page()).rejects.toThrow('NEXT_NOT_FOUND');
@@ -121,7 +118,6 @@ describe('pages with an unknown locale', () => {
     ['sign-in', () => signInMetadata({ params: params('fr'), searchParams })],
     ['sign-up', () => signUpMetadata({ params: params('fr'), searchParams })],
     ['admin overview', () => overviewMetadata({ params: params('fr') })],
-    ['admin products', () => productsMetadata({ params: params('fr') })],
     ['admin orders', () => ordersMetadata({ params: params('fr') })],
   ])('%s has no metadata', async (_name, metadata) => {
     await expect(metadata()).resolves.toEqual({});

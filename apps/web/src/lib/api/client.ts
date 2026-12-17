@@ -21,17 +21,26 @@ export class ApiRequestError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /**
+   * A multipart body (a file upload). The browser sets the `multipart/form-data` content type
+   * with its boundary, so no content type is set here. Not combined with `body`.
+   */
+  formData?: FormData;
   /** Extra request headers, e.g. the cart's CSRF header or the checkout's `Idempotency-Key`. */
   headers?: Record<string, string>;
 }
 
 async function send(
   path: string,
-  { method = 'GET', body, headers = {} }: RequestOptions,
+  { method = 'GET', body, formData, headers = {} }: RequestOptions,
 ): Promise<Response> {
-  return fetch(new URL(`${API_PREFIX}${path}`, globalThis.location.origin), {
+  const url = new URL(`${API_PREFIX}${path}`, globalThis.location.origin);
+  // Same-origin only: the browser attaches the HttpOnly session cookies, scripts never see them.
+  if (formData !== undefined) {
+    return fetch(url, { method, credentials: 'same-origin', headers, body: formData });
+  }
+  return fetch(url, {
     method,
-    // Same-origin only: the browser attaches the HttpOnly session cookies, scripts never see them.
     credentials: 'same-origin',
     headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
