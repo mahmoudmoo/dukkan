@@ -41,29 +41,37 @@ describe('proxy', () => {
   });
 });
 
-describe('proxy admin gate', () => {
-  it.each(['/admin', '/admin/products', '/admin/orders'])(
-    'sends a signed-out visitor of /en%s to the sign-in page, remembering the target',
-    (path) => {
-      expect(location(run(`/en${path}`))).toBe(
-        `http://localhost:3000/en/sign-in?next=${encodeURIComponent(path)}`,
-      );
-    },
-  );
+describe('proxy sign-in gate', () => {
+  it.each([
+    '/admin',
+    '/admin/products',
+    '/admin/orders',
+    '/checkout',
+    '/orders',
+    '/orders/abc/placed',
+  ])('sends a signed-out visitor of /en%s to the sign-in page, remembering the target', (path) => {
+    expect(location(run(`/en${path}`))).toBe(
+      `http://localhost:3000/en/sign-in?next=${encodeURIComponent(path)}`,
+    );
+  });
 
   it('keeps the visitor language in the redirect', () => {
     expect(location(run('/ar/admin'))).toBe('http://localhost:3000/ar/sign-in?next=%2Fadmin');
   });
 
   it.each(['access_token=a', 'has_session=1'])('lets a visitor with the cookie %s in', (cookie) => {
-    const response = run('/en/admin', { cookie });
-    expect(location(response)).toBeNull();
-    expect(response.status).toBe(200);
+    for (const path of ['/en/admin', '/en/checkout', '/en/orders']) {
+      const response = run(path, { cookie });
+      expect(location(response)).toBeNull();
+      expect(response.status).toBe(200);
+    }
   });
 
   it('does not gate the store, the sign-in page or look-alike paths', () => {
     expect(location(run('/en'))).toBeNull();
     expect(location(run('/en/sign-in'))).toBeNull();
     expect(location(run('/en/administrator'))).toBeNull();
+    expect(location(run('/en/cart'))).toBeNull();
+    expect(location(run('/en/ordersx'))).toBeNull();
   });
 });

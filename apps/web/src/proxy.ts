@@ -9,19 +9,22 @@ import { signInHref } from './lib/auth/next-path';
 const intlMiddleware = createMiddleware(routing);
 
 // eslint-disable-next-line security/detect-non-literal-regexp -- built from our own constants, never from input
-const ADMIN_PATH = new RegExp(`^/(${routing.locales.join('|')})(/admin(?:/.*)?)$`);
+const GATED_PATH = new RegExp(
+  `^/(${routing.locales.join('|')})(/(?:admin|checkout|orders)(?:/.*)?)$`,
+);
 
 /**
- * Locale routing (next-intl) plus the admin area's sign-in gate. Next 16 renamed `middleware.ts`
+ * Locale routing (next-intl) plus the sign-in gate of the admin area, checkout and My orders. Next 16 renamed `middleware.ts`
  * to `proxy.ts` (same matcher and behaviour; it now runs on the Node.js runtime).
  *
  * The gate only checks that a session *cookie exists* and sends visitors without one straight to
  * the sign-in page, so nothing flashes. It cannot verify the token (the API owns the secret), so
  * it is a convenience, not a security boundary: the API rejects unauthenticated and non-admin
- * calls itself, and the admin layout re-checks the role from `GET /me` before rendering a page.
+ * calls itself, the admin layout re-checks the role from `GET /me` before rendering a page, and the
+ * shopper pages re-check the session the same way (`SignedInOnly`).
  */
 export default function proxy(request: NextRequest) {
-  const match = ADMIN_PATH.exec(request.nextUrl.pathname);
+  const match = GATED_PATH.exec(request.nextUrl.pathname);
   if (match) {
     const hasSession =
       request.cookies.has(ACCESS_TOKEN_COOKIE) || request.cookies.has(SESSION_HINT_COOKIE);
