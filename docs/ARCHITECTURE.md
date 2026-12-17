@@ -1,16 +1,24 @@
 # Dukkan — Architecture
 
-> Skeleton. Each issue that adds a module fills in its section; [ENGINEERING.md](ENGINEERING.md)
-> stays the source of truth for rules, this file explains how the parts fit together.
+How the parts of Dukkan fit together. [ENGINEERING.md](ENGINEERING.md) is the source of truth for
+the rules every change follows; the decisions behind this design are in [adr](adr/README.md).
 
 ## Overview
 
-```
-Browser ──► apps/web (Next.js 16, Vercel)
-              │  same-origin /api/* rewrite
-              ▼
-            apps/api (NestJS, Vercel) ──► Postgres 16 + pgvector (Neon)
-                                     └──► Gemini (chat + embeddings, behind provider interfaces)
+```mermaid
+flowchart LR
+    Browser([Browser: shopper or admin]) --> Web
+    subgraph Vercel
+        Web[apps/web<br/>Next.js 16, SSG + client]
+        API[apps/api<br/>NestJS, one serverless function]
+        Cron[[Vercel Cron<br/>03:00 UTC daily]]
+    end
+    Web -->|"/api/* rewrite (same origin),<br/>HttpOnly cookies"| API
+    Cron -->|"GET /internal/cron/daily<br/>Bearer CRON_SECRET"| API
+    API -->|Prisma + raw SQL| PG[(Neon Postgres 16<br/>pgvector, pg_trgm)]
+    API -->|"embeddings,<br/>function calling"| Gemini[[Google Gemini]]
+    API -->|product photos| Blob[(Vercel Blob)]
+    Web -->|"images via /_next/image"| Blob
 ```
 
 - **apps/web** renders the storefront (`app/[locale]/(store)`) and the admin dashboard
@@ -129,6 +137,53 @@ re-created), every order except the demo shopper's two samples is deleted, and t
 written again. Users, carts and products an admin added are kept. A product whose text changed is
 set back to `PENDING` and indexed again.
 
+## Checkout
+
+`POST /checkout` (signed in, `Idempotency-Key` header, 10 a minute) turns the cart into a paid order in
+one transaction (`src/orders/checkout.service.ts`). The goals: never oversell, never charge twice,
+and keep the prices the order was placed at.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant API as CheckoutService
+    participant DB as Postgres (one transaction)
+    participant Pay as PaymentProvider (fake card)
+    B->>API: POST /checkout, Idempotency-Key: K, delivery + card
+    API->>DB: pg_advisory_xact_lock(shopper)
+    API->>DB: order with key K for this shopper?
+    alt already placed with the same body
+        DB-->>API: order
+        API-->>B: 200 the same order (replay, nothing charged)
+    else same key, different body
+        API-->>B: 422 IDEMPOTENCY_MISMATCH
+    end
+    API->>DB: read the cart lines
+    loop each line, in product-id order
+        API->>DB: UPDATE product SET stock = stock - n WHERE stock >= n AND active
+    end
+    Note over API,DB: any short line → 409 OUT_OF_STOCK, rollback
+    API->>Pay: charge(total, card, K)
+    Note over API,Pay: declined → 402 PAYMENT_DECLINED, rollback
+    API->>DB: INSERT order + items (name and price snapshots)
+    API->>DB: empty the cart
+    DB-->>API: COMMIT
+    API-->>B: 201 order DK-1003
+```
+
+- **The lock** is per shopper, so two tabs of one shopper wait for each other while different shoppers
+  never do. A unique `(userId, idempotencyKey)` is the backstop if anything slips past it (409
+  `CONFLICT`).
+- **Stock** is taken with a conditional update, and a CHECK keeps it at zero or more, so two shoppers
+  racing for the last unit get one order and one 409 (`test/orders/orders.int-spec.ts`).
+- **The total** is computed on the server from prices read under the lock; the request carries none.
+  Shipping is 50 EGP under 1,500 EGP and free above it.
+- **Payment** is the fake test card behind `PaymentProvider` ([ADR 0004](adr/0004-payment.md)): no
+  real money, but a declined card leaves stock, cart and orders exactly as they were.
+- **The browser** makes one key per visit to the checkout page, so a double click or a retry after a
+  lost response replays the same order.
+
 ## Daily cron
 
 Vercel Cron (Hobby: one run a day) calls `GET /internal/cron/daily` at 03:00 UTC with
@@ -162,11 +217,47 @@ shares them. A limited request gets 429 `RATE_LIMITED`.
 
 ## Search
 
-_Added in DUK-13/DUK-14 (embeddings, hybrid search)._
+`GET /search?q=…&category=…&maxPrice=…` (public, 30 a minute per IP) is hybrid: a meaning leg and a
+word leg run in parallel and are merged with Reciprocal Rank Fusion (`src/search/`).
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant S as SearchService
+    participant C as Query vector cache
+    participant G as Gemini embeddings
+    participant DB as Postgres
+    B->>S: GET /search?q=حاجة للجيم
+    S->>S: fold Arabic spelling, split terms
+    par meaning leg
+        S->>C: vector for this query?
+        alt not cached
+            S->>G: embed(query), given up after 2 s
+            G-->>S: 768 numbers
+        end
+        S->>DB: 50 nearest active products (HNSW, cosine)
+        S->>S: drop those below the relevance floor
+    and word leg
+        S->>DB: 50 best trigram matches on searchText
+    end
+    S->>S: RRF: score = Σ 1 / (60 + rank)
+    S-->>B: results with match %, matched by meaning / words / both, degraded flag
+```
+
+- **Indexing.** A product's text (names, category and descriptions in both languages, `src/ai/product-document.ts`)
+  is embedded with `gemini-embedding-001` at 768 dimensions when it is created or its text changes.
+  The indexer runs in the background after the save; a product shows `PENDING`, then `INDEXED` or
+  `FAILED` in the admin, and the daily cron retries up to 50 stale ones. A hash of the text skips
+  products whose text did not change.
+- **Degraded mode.** If the query cannot be embedded (Gemini down, slow or not configured), the answer
+  comes from the word leg alone with `degraded: true`, never a 500, and the page tells the shopper.
+- **Similar products** on a product page are its nearest indexed neighbours by vector.
+- **Quality** is measured by `pnpm --filter @dukkan/api search:eval` over the 24 queries in
+  `test/search-eval/cases.json` (recall@5 and MRR per language, and latency). Each search is counted
+  in `SearchLog` for the admin overview: a hash of the folded query, the result count and the time,
+  never the query text or who searched. Rows older than 90 days are deleted by the daily cron.
 
 ## Assistant
-
-_Added in DUK-18 (API). The chat panel comes with DUK-19._
 
 `POST /assistant/messages` runs a small tool-calling loop (`src/assistant/assistant.agent.ts`)
 around Gemini (`gemini-2.5-flash`, temperature 0.3, through `LlmProvider` so tests and local
@@ -182,6 +273,32 @@ rounds and 6 calls per message, within 20 seconds:
 The shopper then taps Confirm (`POST /assistant/actions/:id/confirm`, which adds the item through
 `CartService` with all the cart's own checks) or Reject. Conversations keep their last 10 messages
 as context; the system prompt is versioned (`SYSTEM_PROMPT_VERSION`).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Chat panel
+    participant A as AssistantAgent
+    participant M as Gemini (LlmProvider)
+    participant T as Tools
+    participant DB as Postgres
+    B->>A: POST /assistant/messages "هدية لحد بيحب القهوة"
+    A->>M: system prompt + last 10 messages + tool schemas
+    M-->>A: call search_products({query: "coffee gift"})
+    A->>T: validate args (Zod), run the hybrid search
+    T-->>A: products in PRODUCT_DATA blocks
+    A->>M: tool result
+    M-->>A: call propose_add_to_cart({slug, quantity: 1})
+    A->>DB: INSERT PendingAssistantAction (expires in 10 min)
+    M-->>A: reply text with [[slug]] markers
+    A->>DB: look up every [[slug]] again (active only)
+    A-->>B: reply, product cards, the proposal
+    Note over B: the cart has not changed
+    B->>A: POST /assistant/actions/:id/confirm (the shopper tapped Yes)
+    A->>DB: claim the action if PENDING and not expired
+    A->>DB: CartService.addItem (stock and active checks)
+    A-->>B: cart updated
+```
 
 ### How the assistant is kept safe
 
@@ -214,4 +331,43 @@ as context; the system prompt is versioned (`SYSTEM_PROMPT_VERSION`).
 
 ## Auth
 
-_Added in DUK-6._
+Details and the reasons are in [ADR 0003](adr/0003-cookie-sessions-and-google-sign-in.md).
+
+- **Cookies only.** Sign-up, sign-in, Google and refresh answer `{ user }`; tokens travel only in
+  `HttpOnly` cookies: a 15-minute access token (`SameSite=Lax`) and a 30-day refresh token
+  (`SameSite=Strict`, path `/api/auth`). A `Bearer` header is ignored.
+- **Refresh rotation.** Every refresh issues a new refresh token in the same family; reusing an old one
+  revokes that family (one session), not every device.
+- **CSRF.** `OriginGuard` requires an allowed `Origin` on every POST, PUT, PATCH and DELETE, on top of
+  `SameSite`. Cart writes also need `X-Requested-With`.
+- **Passwords** are hashed with argon2id. **Google** ID tokens are verified (signature, audience,
+  issuer, expiry); a verified email links to an existing account.
+- **Roles.** `CUSTOMER` by default; `ADMIN` only for emails in `ADMIN_EMAILS`. Every `/admin/*` route
+  has `@Roles('ADMIN')`, and an integration test walks every registered route to prove it.
+- **Guest carts** live under a random 128-bit cookie token and are merged into the account's cart at
+  sign-in (`src/cart/cart-merge.service.ts`).
+
+## Deployment
+
+```mermaid
+flowchart LR
+    PR[Pull request] --> CI{CI: setup, links, lint, typecheck,<br/>unit, integration, e2e, build,<br/>security, CodeQL, PR title}
+    CI -->|squash merge| Main[main]
+    Main --> CIMain[CI on main]
+    CIMain -->|green| Deploy
+    subgraph Deploy[Deploy workflow]
+        M1[prisma migrate deploy<br/>on Neon, DIRECT_URL] --> S1[Seed the demo store<br/>first deploy only]
+        S1 --> E1[Embed new products]
+        E1 --> V1[vercel deploy API<br/>bundled function]
+        V1 --> H1[Wait for /health<br/>to report this commit]
+        H1 --> V2[vercel deploy web]
+        V2 --> H2[Smoke-test /ar and /en]
+    end
+```
+
+- Both apps are Vercel projects (`dukkan-api`, `dukkan-web`); the API is bundled into one function
+  ([ADR 0002](adr/0002-bundle-api-function-for-vercel.md)). Neon hosts Postgres with a pooled URL for
+  the app and a direct URL for migrations.
+- Secrets live only in Vercel and GitHub secrets, set by the owner; the steps are in
+  [deploy.md](deploy.md). Pull requests run with no secrets at all.
+- `apps/api/vercel.json` registers the daily cron.
