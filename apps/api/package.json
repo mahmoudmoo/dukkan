@@ -20,6 +20,7 @@
     "db:studio": "prisma studio",
     "embed:backfill": "tsx cli/embed-backfill.ts",
     "ai:smoke-embed": "tsx cli/smoke-embed.ts",
+    "ai:smoke-assistant": "tsx cli/smoke-assistant.ts",
     "search:eval": "tsx cli/search-eval.ts"
   },
   "dependencies": {

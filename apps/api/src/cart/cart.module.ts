@@ -16,7 +16,8 @@ import { CartService } from './cart.service';
     Clock,
     { provide: CART_MERGE_SERVICE, useExisting: CartService },
   ],
-  // Auth merges the guest cart at sign-in and clears its cookie.
-  exports: [CART_MERGE_SERVICE, CartCookies],
+  // Auth merges the guest cart at sign-in and clears its cookie; the assistant adds confirmed
+  // proposals through CartService, so they follow the same rules as the cart's own endpoint.
+  exports: [CART_MERGE_SERVICE, CartCookies, CartService],
 })
 export class CartModule {}

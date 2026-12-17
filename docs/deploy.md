@@ -101,8 +101,9 @@ local default.
 | `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses. |
 | `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                           |
 | `BLOB_READ_WRITE_TOKEN`                          | **Secret**, optional. Token of a Vercel Blob store (Storage → Blob). Unset: admin image uploads answer 503.                                                 |
-| `GEMINI_API_KEY`                                 | **Secret**, optional. Google AI Studio key for `gemini-embedding-001`. Unset: products stay `FAILED`, keyword search still works.                           |
-| `EMBEDDING_PROVIDER`                             | Not set: production always uses `gemini` (`fake` is refused there).                                                                                         |
+| `GEMINI_API_KEY`                                 | **Secret**, optional. Google AI Studio key for `gemini-embedding-001` and the assistant. Unset: products stay `FAILED` and the assistant answers 503.       |
+| `EMBEDDING_PROVIDER` / `AI_PROVIDER`             | Not set: production always uses `gemini` (`fake` is refused there).                                                                                         |
+| `ASSISTANT_DAILY_CAP`                            | Optional. Assistant messages per 24 hours for the whole shop (default 200); past it the assistant answers 503.                                              |
 | `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                         |
 
 Later issues add their variables here when they land: `CRON_SECRET` (DUK-22). `VERCEL=1` is set by Vercel and makes the API

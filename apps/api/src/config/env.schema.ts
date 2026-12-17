@@ -127,6 +127,14 @@ export const EnvSchema = z
     // Google AI Studio API key. Optional so a deploy without it still boots: products then stay
     // FAILED (embedding disabled) and keyword search keeps working until the key is set.
     GEMINI_API_KEY: z.string().trim().min(1).optional(),
+    // Which chat model answers the shopping assistant. `gemini` = gemini-2.5-flash (needs
+    // GEMINI_API_KEY); `fake` = a rule-based stand-in for local development and E2E. Every unit
+    // and integration test scripts its own fake (Standards §7). `gemini` in production, `fake`
+    // elsewhere by default.
+    AI_PROVIDER: z.enum(['gemini', 'fake']).optional(),
+    // Safety cap on assistant messages across all shoppers per day (each one costs model calls).
+    // Past it the assistant answers 503 ASSISTANT_UNAVAILABLE and the store keeps working.
+    ASSISTANT_DAILY_CAP: z.coerce.number().int().min(1).max(1_000_000).default(200),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
@@ -170,6 +178,14 @@ export const EnvSchema = z
         message: 'cannot be "fake" when NODE_ENV=production',
       });
     }
+    // The fake assistant only echoes searches: production shoppers would get a broken helper.
+    if (env.NODE_ENV === 'production' && env.AI_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_PROVIDER'],
+        message: 'cannot be "fake" when NODE_ENV=production',
+      });
+    }
   })
   .transform(
     ({
@@ -178,11 +194,13 @@ export const EnvSchema = z
       VERCEL,
       BLOB_PROVIDER,
       EMBEDDING_PROVIDER,
+      AI_PROVIDER,
       ...env
     }) => ({
       ...env,
       BLOB_PROVIDER: BLOB_PROVIDER ?? (env.NODE_ENV === 'production' ? 'vercel' : 'fake'),
       EMBEDDING_PROVIDER: EMBEDDING_PROVIDER ?? (env.NODE_ENV === 'production' ? 'gemini' : 'fake'),
+      AI_PROVIDER: AI_PROVIDER ?? (env.NODE_ENV === 'production' ? 'gemini' : 'fake'),
       TRUST_PROXY: VERCEL === '1',
       // Undefined locally: /health then falls back to the package version.
       APP_VERSION: APP_VERSION ?? VERCEL_GIT_COMMIT_SHA,

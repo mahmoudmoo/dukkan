@@ -195,6 +195,22 @@ export class CartService implements CartMergeService {
     await this.carts.mergeInto(guestId, userCartId, mergeLines(guestLines, userQuantities));
   }
 
+  /**
+   * The shopper's cart id, creating a guest cart when they have none (the assistant ties its
+   * conversation and proposals to it). `guestCartId` is what the guest cookie should be set to.
+   */
+  async ensureCart(
+    shopper: Shopper,
+  ): Promise<{ cartId: string } & Pick<CartResult, 'guestCartId'>> {
+    const cartId = await this.cartIdForWrite(shopper);
+    return { cartId, ...this.cookieFor(shopper, cartId) };
+  }
+
+  /** The shopper's existing cart id, or `null`: never creates one. */
+  findCartId(shopper: Shopper): Promise<string | null> {
+    return this.existingCartId(shopper);
+  }
+
   /** @throws 404 `PRODUCT_NOT_FOUND` (unknown or hidden), 409 `OUT_OF_STOCK` (no unit left). */
   private async sellableProduct(productId: string): Promise<CartProductRecord> {
     const product = await this.carts.findProduct(productId);
