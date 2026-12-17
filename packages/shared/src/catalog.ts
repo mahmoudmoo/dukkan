@@ -20,7 +20,7 @@ export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as 
 const ADMIN_QUERY_MAX_LENGTH = 100;
 
 /** A category key or product slug: lower-case ASCII letters, digits and inner hyphens. */
-const SlugSchema = z
+export const SlugSchema = z
   .string()
   .max(160)
   .regex(/^[a-z0-9-]+$/)

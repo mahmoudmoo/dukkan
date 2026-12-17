@@ -46,6 +46,10 @@ pnpm dev            # API on http://localhost:4000, web on http://localhost:3000
 - Search vectors come from the deterministic fake locally. To try real Gemini embeddings, put your own
   `GEMINI_API_KEY` in `.env` and run `pnpm --filter @dukkan/api ai:smoke-embed` (one real call, never
   run in CI).
+- Search: `GET http://localhost:4000/search?q=حاجة للجيم`. To measure search quality, run
+  `pnpm --filter @dukkan/api search:eval` (uses the provider in `.env`; with a real `GEMINI_API_KEY`
+  it makes one call per query) or point it at a deployed API with `--url https://<api-host>`. The
+  queries and expected products live in `apps/api/test/search-eval/cases.json`.
 
 ## Scripts
 

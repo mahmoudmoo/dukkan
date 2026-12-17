@@ -139,6 +139,31 @@ describe('GeminiEmbeddingProvider', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
+  it('passes the caller signal to the request, combined with its own timeout', async () => {
+    const { provider, fetch } = makeProvider();
+    const controller = new AbortController();
+
+    await provider.embed(['x'], 'query', { signal: controller.signal });
+    const init = fetch.mock.calls[0]?.[1];
+    controller.abort();
+
+    expect(init?.signal?.aborted).toBe(true);
+  });
+
+  it('stops retrying once the caller has given up', async () => {
+    const controller = new AbortController();
+    const { provider, fetch } = makeProvider(status(503), ok(1));
+    fetch.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.resolve(status(503));
+    });
+
+    await expect(
+      provider.embed(['x'], 'query', { signal: controller.signal }),
+    ).rejects.toMatchObject({ code: 'EMBEDDING_TIMEOUT' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('does not retry a rejected request (bad request or bad key)', async () => {
     const { provider, fetch } = makeProvider(status(403));
 

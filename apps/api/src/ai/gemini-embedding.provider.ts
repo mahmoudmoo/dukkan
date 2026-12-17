@@ -3,6 +3,7 @@ import {
   EMBEDDING_DIMENSIONS,
   EmbeddingError,
   type EmbeddingKind,
+  type EmbedOptions,
   EmbeddingProvider,
   l2Normalize,
 } from './embedding-provider';
@@ -16,6 +17,7 @@ export const GEMINI_TIMEOUT_MS = 10_000;
 /** Retries after the first attempt, for 429, 5xx, timeouts and network errors. */
 export const GEMINI_MAX_RETRIES = 3;
 const BACKOFF_BASE_MS = 500;
+export const GEMINI_MIN_RELEVANT_SIMILARITY = 0.6;
 
 const TASK_TYPE: Record<EmbeddingKind, string> = {
   document: 'RETRIEVAL_DOCUMENT',
@@ -71,6 +73,11 @@ function isRetryable(error: unknown): boolean {
  */
 export class GeminiEmbeddingProvider extends EmbeddingProvider {
   readonly model = GEMINI_EMBEDDING_MODEL;
+  /**
+   * gemini-embedding-001 scores even unrelated retrieval pairs around 0.5, so the floor sits
+   * above that. A starting value: `search:eval` against the real catalog is how it is tuned.
+   */
+  readonly minRelevantSimilarity = GEMINI_MIN_RELEVANT_SIMILARITY;
 
   constructor(
     private readonly apiKey: string | undefined,
@@ -79,25 +86,42 @@ export class GeminiEmbeddingProvider extends EmbeddingProvider {
     super();
   }
 
-  async embed(texts: readonly string[], kind: EmbeddingKind): Promise<number[][]> {
+  async embed(
+    texts: readonly string[],
+    kind: EmbeddingKind,
+    options: EmbedOptions = {},
+  ): Promise<number[][]> {
     if (this.apiKey === undefined) {
       throw new EmbeddingError('EMBEDDING_DISABLED');
     }
+    const { signal } = options;
     const vectors: number[][] = [];
     for (let start = 0; start < texts.length; start += GEMINI_MAX_BATCH) {
       const batch = texts.slice(start, start + GEMINI_MAX_BATCH);
-      vectors.push(...(await this.withRetries(() => this.call(this.apiKey ?? '', batch, kind))));
+      vectors.push(
+        ...(await this.withRetries(
+          () => this.call(this.apiKey ?? '', batch, kind, signal),
+          signal,
+        )),
+      );
     }
     const normalised = vectors.map(l2Normalize);
     assertEmbeddings(normalised, texts.length);
     return normalised;
   }
 
-  private async withRetries(attempt: () => Promise<number[][]>): Promise<number[][]> {
+  private async withRetries(
+    attempt: () => Promise<number[][]>,
+    signal: AbortSignal | undefined,
+  ): Promise<number[][]> {
     for (let retry = 0; ; retry += 1) {
       try {
         return await attempt();
       } catch (error) {
+        if (signal?.aborted === true) {
+          // The caller gave up: no retry, whatever the error was.
+          throw new EmbeddingError('EMBEDDING_TIMEOUT');
+        }
         if (retry >= GEMINI_MAX_RETRIES || !isRetryable(error)) {
           throw error;
         }
@@ -108,7 +132,13 @@ export class GeminiEmbeddingProvider extends EmbeddingProvider {
     }
   }
 
-  private async call(apiKey: string, texts: string[], kind: EmbeddingKind): Promise<number[][]> {
+  private async call(
+    apiKey: string,
+    texts: string[],
+    kind: EmbeddingKind,
+    signal: AbortSignal | undefined,
+  ): Promise<number[][]> {
+    const timeout = AbortSignal.timeout(GEMINI_TIMEOUT_MS);
     const model = `models/${GEMINI_EMBEDDING_MODEL}`;
     let response: Response;
     try {
@@ -124,7 +154,7 @@ export class GeminiEmbeddingProvider extends EmbeddingProvider {
             outputDimensionality: EMBEDDING_DIMENSIONS,
           })),
         }),
-        signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+        signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
       });
     } catch {
       // Timeout (AbortSignal) or a network failure: both are worth another try.

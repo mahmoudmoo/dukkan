@@ -7,6 +7,14 @@ export const EMBEDDING_DIMENSIONS = 768;
  */
 export type EmbeddingKind = 'document' | 'query';
 
+export interface EmbedOptions {
+  /**
+   * Stops the call (and any retry still to come) when it aborts. Search uses it to give up on a
+   * query embedding after 2 s and answer from keywords alone.
+   */
+  signal?: AbortSignal | undefined;
+}
+
 /**
  * Why an embedding call failed, as a short machine code that is safe to log (it never carries
  * the API key, the request or the provider's error body).
@@ -40,11 +48,22 @@ export abstract class EmbeddingProvider {
   abstract readonly model: string;
 
   /**
+   * Below this cosine similarity a product is not about the query, and search leaves it out of
+   * the meaning results. It belongs to the model: every model spreads its scores differently.
+   */
+  abstract readonly minRelevantSimilarity: number;
+
+  /**
    * One vector per text, in order, each {@link EMBEDDING_DIMENSIONS} long and L2-normalised.
    *
-   * @throws EmbeddingError when the provider is not configured or the call fails.
+   * @throws EmbeddingError when the provider is not configured or the call fails
+   * (`EMBEDDING_TIMEOUT` once `options.signal` aborts).
    */
-  abstract embed(texts: readonly string[], kind: EmbeddingKind): Promise<number[][]>;
+  abstract embed(
+    texts: readonly string[],
+    kind: EmbeddingKind,
+    options?: EmbedOptions,
+  ): Promise<number[][]>;
 }
 
 /** Scales a vector to length 1 (cosine distance then equals 1 − dot product). Zero stays zero. */

@@ -1,0 +1,66 @@
+[
+  {
+    "lang": "ar",
+    "query": "حاجة للجيم",
+    "expected": [
+      "steel-water-bottle",
+      "yoga-mat",
+      "sport-buds-pro",
+      "air-running-shoes",
+      "fit-smart-watch"
+    ]
+  },
+  {
+    "lang": "ar",
+    "query": "هدية لحد بيحب القهوة",
+    "expected": ["coffee-grinder", "ceramic-mug-set"]
+  },
+  { "lang": "ar", "query": "هودي مريح", "expected": ["cotton-hoodie"] },
+  { "lang": "ar", "query": "سماعة للجري", "expected": ["sport-buds-pro"] },
+  {
+    "lang": "ar",
+    "query": "عايز أركز في الشغل من غير دوشة",
+    "expected": ["noise-cancelling-headphones"]
+  },
+  { "lang": "ar", "query": "لبس خفيف للصيف", "expected": ["linen-top"] },
+  { "lang": "ar", "query": "شاحن للموبايل وأنا مسافر", "expected": ["power-bank-20-000mah"] },
+  { "lang": "ar", "query": "نور للمذاكرة بالليل", "expected": ["led-desk-lamp"] },
+  { "lang": "ar", "query": "شنطة للابتوب", "expected": ["leather-backpack"] },
+  { "lang": "ar", "query": "حاجة تدفيني في الشتا", "expected": ["cotton-hoodie"] },
+  { "lang": "ar", "query": "ساعة تعد خطواتي", "expected": ["fit-smart-watch"] },
+  { "lang": "ar", "query": "مرتبة يوجا", "expected": ["yoga-mat"] },
+  {
+    "lang": "en",
+    "query": "something for the gym",
+    "expected": [
+      "steel-water-bottle",
+      "yoga-mat",
+      "sport-buds-pro",
+      "air-running-shoes",
+      "fit-smart-watch"
+    ]
+  },
+  {
+    "lang": "en",
+    "query": "gift for a coffee lover",
+    "expected": ["coffee-grinder", "ceramic-mug-set"]
+  },
+  { "lang": "en", "query": "comfy hoodie", "expected": ["cotton-hoodie"] },
+  { "lang": "en", "query": "earbuds for running", "expected": ["sport-buds-pro"] },
+  {
+    "lang": "en",
+    "query": "block out noise on a flight",
+    "expected": ["noise-cancelling-headphones"]
+  },
+  { "lang": "en", "query": "keep my drinks cold", "expected": ["steel-water-bottle"] },
+  {
+    "lang": "en",
+    "query": "charge my phone while traveling",
+    "expected": ["power-bank-20-000mah"]
+  },
+  { "lang": "en", "query": "light for studying at night", "expected": ["led-desk-lamp"] },
+  { "lang": "en", "query": "bag for my laptop", "expected": ["leather-backpack"] },
+  { "lang": "en", "query": "breezy summer clothes", "expected": ["linen-top"] },
+  { "lang": "en", "query": "track my heart rate", "expected": ["fit-smart-watch"] },
+  { "lang": "en", "query": "home workout mat", "expected": ["yoga-mat"] }
+]

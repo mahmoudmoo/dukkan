@@ -22,6 +22,8 @@ function bucketOf(word: string): number {
  */
 export class FakeEmbeddingProvider extends EmbeddingProvider {
   readonly model = 'fake-bag-of-words-768';
+  /** Sharing one word out of a dozen already scores about 0.1; unrelated texts score 0. */
+  readonly minRelevantSimilarity = 0.1;
 
   /** Documents and queries are embedded alike, so the kind is not used. */
   embed(texts: readonly string[]): Promise<number[][]> {

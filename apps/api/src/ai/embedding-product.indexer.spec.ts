@@ -60,6 +60,7 @@ function makeIndexer(
 /** A provider that answers every call with `answer` (a rejection when it is an Error). */
 class ScriptedProvider extends EmbeddingProvider {
   readonly model = 'scripted';
+  readonly minRelevantSimilarity = 0;
 
   constructor(private readonly answer: Error | number[][]) {
     super();

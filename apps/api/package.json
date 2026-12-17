@@ -19,7 +19,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "embed:backfill": "tsx cli/embed-backfill.ts",
-    "ai:smoke-embed": "tsx cli/smoke-embed.ts"
+    "ai:smoke-embed": "tsx cli/smoke-embed.ts",
+    "search:eval": "tsx cli/search-eval.ts"
   },
   "dependencies": {
     "@dukkan/shared": "workspace:^",
