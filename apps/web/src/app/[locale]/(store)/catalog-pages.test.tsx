@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AssistantProvider } from '@/components/assistant/assistant-provider';
 import { ToastProvider } from '@/components/ui/toast';
 import { getSiteUrl } from '@/lib/site-url';
 import { categories, productDetail, productPage, productSummary } from '@/test/fixtures';
@@ -49,7 +50,9 @@ function show(element: ReactElement, locale: TestLocale) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
-        <ToastProvider>{element}</ToastProvider>
+        <ToastProvider>
+          <AssistantProvider>{element}</AssistantProvider>
+        </ToastProvider>
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );

@@ -27,11 +27,17 @@ function lastShopperMessage(messages: readonly LlmMessage[]) {
   return null;
 }
 
+/** True when the shopper asks to add something without a product page in view. */
+function wantsToAddFromSearch(shopper: ReturnType<typeof lastShopperMessage>) {
+  return shopper?.contextProductSlug === undefined && ADD_INTENT.test(shopper?.text ?? '');
+}
+
 /**
  * The assistant's model when `AI_PROVIDER=fake` (local development without a key, and E2E): no
  * AI at all, just enough rules to walk the real tools. It searches for what the shopper typed,
- * proposes the product they are viewing when they ask to add it, and lists what it found as
- * cards. Deterministic, so E2E can assert on it.
+ * proposes the product they are viewing when they ask to add it (or, with no product in view,
+ * the best match for what they named), and lists what it found as cards. Deterministic, so E2E
+ * can assert on it.
  */
 export function demoShopperTurn(request: LlmRequest): LlmTurn {
   const shopper = lastShopperMessage(request.messages);
@@ -44,6 +50,12 @@ export function demoShopperTurn(request: LlmRequest): LlmTurn {
     // eslint-disable-next-line security/detect-object-injection -- locale is a closed union
     if (response.proposed === true) return { text: WORDS.proposed[locale], toolCalls: [] };
     if (Array.isArray(response.products)) {
+      const [best] = response.products as { slug: string }[];
+      if (best !== undefined && wantsToAddFromSearch(shopper)) {
+        return {
+          toolCalls: [{ name: 'propose_add_to_cart', args: { slug: best.slug, quantity: 1 } }],
+        };
+      }
       const slugs = (response.products as { slug: string }[]).map(({ slug }) => `[[${slug}]]`);
       return {
         // eslint-disable-next-line security/detect-object-injection -- locale is a closed union

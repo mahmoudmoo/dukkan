@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 
+import { AssistantProvider } from '@/components/assistant/assistant-provider';
 import { ToastProvider } from '@/components/ui/toast';
 
 import ar from '../../messages/ar.json';
@@ -12,18 +13,27 @@ import type { ReactElement, ReactNode } from 'react';
 /**
  * Renders under next-intl with the real message files (English unless told otherwise) and a
  * fresh TanStack Query cache without retries, so every test starts from an empty cache.
+ * `assistant` adds the assistant's state (and toasts, which it uses), as the store layout does.
  */
 export function renderWithIntl(
   ui: ReactElement,
   locale: 'en' | 'ar' = 'en',
-  options: { toasts?: boolean } = {},
+  options: { toasts?: boolean; assistant?: boolean } = {},
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   function Providers({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
         <NextIntlClientProvider locale={locale} messages={locale === 'ar' ? ar : en}>
-          {options.toasts === true ? <ToastProvider>{children}</ToastProvider> : children}
+          {options.assistant === true ? (
+            <ToastProvider>
+              <AssistantProvider>{children}</AssistantProvider>
+            </ToastProvider>
+          ) : options.toasts === true ? (
+            <ToastProvider>{children}</ToastProvider>
+          ) : (
+            children
+          )}
         </NextIntlClientProvider>
       </QueryClientProvider>
     );

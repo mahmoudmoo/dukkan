@@ -116,6 +116,7 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
             productId={product.id}
             stockState={product.stockState}
             stockLeft={product.stockLeft}
+            product={{ slug: product.slug, name }}
           />
         </div>
       </section>

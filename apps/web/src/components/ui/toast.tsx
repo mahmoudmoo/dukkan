@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="fixed end-4 bottom-4 z-50 flex flex-col gap-2"
+        className="fixed end-4 bottom-4 z-[60] flex flex-col gap-2"
       >
         {toasts.map((toast) => (
           <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />

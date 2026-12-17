@@ -1,6 +1,9 @@
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
+import { AssistantDrawer } from '@/components/assistant/assistant-drawer';
+import { AssistantLauncher } from '@/components/assistant/assistant-launcher';
+import { AssistantProvider } from '@/components/assistant/assistant-provider';
 import { StoreFooter } from '@/components/store/store-footer';
 import { StoreHeader } from '@/components/store/store-header';
 import { routing } from '@/i18n/routing';
@@ -9,8 +12,8 @@ import type { ReactNode } from 'react';
 
 /**
  * The storefront frame (prototype `s-*` screens): promo strip, sticky header with search and
- * category bar, the page in a 1240 px column, and the footer. The floating "Ask the assistant"
- * button joins here with the assistant drawer (DUK-19).
+ * category bar, the page in a 1240 px column, and the footer., plus the floating "Ask the
+ * assistant" button and its chat drawer, which keep the conversation across store pages.
  */
 export default async function StoreLayout({
   children,
@@ -25,21 +28,25 @@ export default async function StoreLayout({
   const t = await getTranslations({ locale, namespace: 'common' });
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <a
-        href="#main"
-        className="focus:bg-accent-yellow focus:text-indigo sr-only z-50 focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:rounded-lg focus:px-4 focus:py-2 focus:font-bold"
-      >
-        {t('skipToContent')}
-      </a>
-      <StoreHeader />
-      <main
-        id="main"
-        className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-8 px-6 pt-6 pb-16"
-      >
-        {children}
-      </main>
-      <StoreFooter />
-    </div>
+    <AssistantProvider>
+      <div className="flex min-h-dvh flex-col">
+        <a
+          href="#main"
+          className="focus:bg-accent-yellow focus:text-indigo sr-only z-50 focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:rounded-lg focus:px-4 focus:py-2 focus:font-bold"
+        >
+          {t('skipToContent')}
+        </a>
+        <StoreHeader />
+        <main
+          id="main"
+          className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-8 px-6 pt-6 pb-16"
+        >
+          {children}
+        </main>
+        <StoreFooter />
+      </div>
+      <AssistantLauncher />
+      <AssistantDrawer />
+    </AssistantProvider>
   );
 }

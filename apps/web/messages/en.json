@@ -87,7 +87,6 @@
     "productCount": "{count, plural, =0 {No products} one {1 product} other {{n} products}}",
     "comingSoon": "Coming soon",
     "addToCart": "Add to cart",
-    "assistantSoon": "The assistant arrives soon.",
     "discount": "{percent}% off",
     "match": "{n}% match",
     "wasPrice": "Was {price}",
@@ -329,6 +328,43 @@
       "track": "Track my orders",
       "keepShopping": "Keep shopping",
       "notFound": "We could not find this order."
+    }
+  },
+  "assistant": {
+    "launcher": "Ask the assistant",
+    "title": "Dukkan assistant",
+    "subtitle": "Recommends only from this store",
+    "hello": "Hi! Tell me what you are looking for and your budget, and I will pick from the store.",
+    "chips": {
+      "gym": "Earbuds for the gym under 1500",
+      "coffee": "Gift for a coffee lover",
+      "winter": "Something warm for winter"
+    },
+    "suggestions": "Suggestions",
+    "about": "Tell me about {name}",
+    "placeholder": "Ask for something…",
+    "messageLabel": "Your message",
+    "send": "Send",
+    "counter": "{count}/{max}",
+    "typing": "The assistant is typing…",
+    "note": "The assistant never adds to your cart without your OK",
+    "view": "View",
+    "pendingLabel": "The assistant wants to act",
+    "confirmQuestion": "Add “{name}” to your cart?",
+    "quantity": "Quantity: {count}",
+    "yes": "Yes, add it",
+    "no": "No",
+    "saidYes": "You said yes",
+    "saidNo": "You said no",
+    "added": "Done, “{name}” is in your cart.",
+    "declined": "OK, I will not add anything.",
+    "expired": "This suggestion expired, ask again.",
+    "handled": "This suggestion was already answered.",
+    "viewCart": "View cart",
+    "errors": {
+      "busy": "You sent a lot of messages. Wait a few minutes and try again.",
+      "unavailable": "The assistant is not available right now. The store works as usual; try again in a bit.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }

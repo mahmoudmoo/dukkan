@@ -24,7 +24,8 @@ async function renderLayout(locale: 'en' | 'ar', requested: string = locale) {
     children: <h1>Page</h1>,
     params: Promise.resolve({ locale: requested }),
   });
-  return renderWithIntl(element, locale);
+  // The layout holds the assistant, which shows toasts (they come from the [locale] layout).
+  return renderWithIntl(element, locale, { toasts: true });
 }
 
 describe.each([
@@ -44,6 +45,10 @@ describe.each([
     );
     expect(screen.getByRole('contentinfo')).toHaveTextContent(messages.store.footer.tagline);
     expect(screen.getByRole('contentinfo')).toHaveTextContent(String(new Date().getFullYear()));
+    expect(screen.getByRole('button', { name: messages.assistant.launcher })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
+    );
   });
 });
 

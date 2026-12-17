@@ -51,9 +51,14 @@ describe.each([
     within(screen.getByRole('group', { name: t.product.quantity })).getByRole('status');
   const show = (stockState: StockState, stockLeft: number | null) =>
     renderWithIntl(
-      <ProductActions productId="p-buds" stockState={stockState} stockLeft={stockLeft} />,
+      <ProductActions
+        productId="p-buds"
+        stockState={stockState}
+        stockLeft={stockLeft}
+        product={{ slug: 'sport-buds-pro', name: 'Sport Buds Pro' }}
+      />,
       locale,
-      { toasts: true },
+      { assistant: true },
     );
 
   it('steps the quantity between 1 and the units left', async () => {
@@ -123,10 +128,11 @@ describe.each([
     expect(await screen.findByText(messages.cart.errors.outOfStock)).toBeInTheDocument();
   });
 
-  it('keeps ask-the-assistant, explaining it arrives soon', () => {
+  it('opens the assistant with a dialog button', () => {
     show('in_stock', null);
-    expect(screen.getByRole('button', { name: t.product.askAbout })).toHaveAccessibleDescription(
-      t.assistantSoon,
+    expect(screen.getByRole('button', { name: t.product.askAbout })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
     );
   });
 });

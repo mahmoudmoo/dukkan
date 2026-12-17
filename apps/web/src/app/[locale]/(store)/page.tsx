@@ -5,6 +5,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { AskAssistantButton } from '@/components/assistant/ask-assistant-button';
 import { CategoryCardsSkeleton } from '@/components/catalog/category-cards';
 import { FeaturedProducts, HomeCategories } from '@/components/catalog/home-sections';
 import { ProductGridSkeleton } from '@/components/catalog/product-grid';
@@ -66,7 +67,6 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- next-intl's stable API (see i18n/request.ts)
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'home' });
-  const tCatalog = await getTranslations({ locale, namespace: 'catalog' });
 
   // The store layout supplies the header, footer and `<main>`.
   return (
@@ -82,19 +82,9 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
             </h1>
             <p className="text-[17px]">{t('hero.subtitle')}</p>
             <div className="mt-1 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                aria-disabled="true"
-                aria-describedby="hero-ask-hint"
-                title={tCatalog('assistantSoon')}
-                className="text-primary flex min-h-[50px] cursor-not-allowed items-center gap-2 rounded-[14px] bg-white px-[22px] py-[13px] font-extrabold"
-              >
-                <Sparkles className="size-[18px]" aria-hidden="true" />
+              <AskAssistantButton className="text-primary hover:bg-lilac focus-visible:ring-accent-yellow flex min-h-[50px] items-center gap-2 rounded-[14px] bg-white px-[22px] py-[13px] font-extrabold focus-visible:ring-2 focus-visible:outline-none">
                 {t('hero.ask')}
-              </button>
-              <span id="hero-ask-hint" hidden>
-                {tCatalog('assistantSoon')}
-              </span>
+              </AskAssistantButton>
               <Link
                 href="/search"
                 className="flex min-h-[50px] items-center rounded-[14px] border-2 border-white px-5 py-[11px] font-bold text-white hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
