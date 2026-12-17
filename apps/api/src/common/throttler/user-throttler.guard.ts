@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 
-import type { AuthenticatedRequest } from '../auth/principal';
+import type { AuthenticatedRequest } from '../../auth/principal';
 
 /**
- * Rate limit per signed-in user instead of per IP (Standards §10: orders 10/min/user), so
+ * Rate limit per signed-in user instead of per IP (Standards §10: orders 10/min/user, admin reindex 1/min), so
  * shoppers behind one carrier-grade NAT do not share a budget. Runs after the global auth
  * guards, so the principal is already set; the IP is only a fallback.
  */

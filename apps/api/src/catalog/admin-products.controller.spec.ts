@@ -1,4 +1,9 @@
-import { AdminProductsController } from './admin-products.controller';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { THROTTLER_LIMIT, THROTTLER_TTL } from '@nestjs/throttler/dist/throttler.constants';
+
+import { ROLES_KEY } from '../auth/decorators/roles.decorator';
+import { UserThrottlerGuard } from '../common/throttler/user-throttler.guard';
+import { AdminProductsController, REINDEX_RATE_LIMIT } from './admin-products.controller';
 import {
   AdminProductListQueryDto,
   ProductCreateDto,
@@ -13,6 +18,7 @@ function makeController() {
     list: jest.fn().mockResolvedValue({ items: [] }),
     create: jest.fn().mockResolvedValue({ id: 'p1' }),
     update: jest.fn().mockResolvedValue({ id: 'p1' }),
+    reindex: jest.fn().mockResolvedValue({ queued: 4 }),
   };
   return {
     controller: new AdminProductsController(service as unknown as AdminProductsService),
@@ -57,5 +63,21 @@ describe('AdminProductsController', () => {
     );
 
     expect(service.update).toHaveBeenCalledWith('p1', expect.objectContaining({ stock: 0 }));
+  });
+
+  it('schedules a reindex and answers with how many products were queued', async () => {
+    const { controller, service } = makeController();
+
+    await expect(controller.reindex()).resolves.toEqual({ queued: 4 });
+    expect(service.reindex).toHaveBeenCalledWith();
+  });
+
+  it('keeps reindex to admins, once a minute per admin', () => {
+    expect(Reflect.getMetadata(ROLES_KEY, AdminProductsController)).toEqual(['ADMIN']);
+    const handler = Object.getOwnPropertyDescriptor(AdminProductsController.prototype, 'reindex')
+      ?.value as object;
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toEqual([UserThrottlerGuard]);
+    expect(Reflect.getMetadata(`${THROTTLER_LIMIT}default`, handler)).toBe(1);
+    expect(Reflect.getMetadata(`${THROTTLER_TTL}default`, handler)).toBe(REINDEX_RATE_LIMIT.ttl);
   });
 });

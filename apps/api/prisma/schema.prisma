@@ -152,6 +152,9 @@ model Product {
   embedding         Unsupported("vector(768)")?
   embeddingStatus   EmbeddingStatus             @default(PENDING)
   embeddedAt        DateTime?                   @db.Timestamptz(3)
+  /// SHA-256 of the model name and the text that was embedded: an edit that leaves the text as it
+  /// was (price, stock, image) does not pay for a new embedding.
+  embeddingTextHash String?
   /// Arabic + English names, descriptions and tags, normalised for keyword search (trigram index).
   searchText        String                      @default("")
   createdAt         DateTime                    @default(now()) @db.Timestamptz(3)

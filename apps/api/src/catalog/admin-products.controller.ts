@@ -8,15 +8,19 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiCookieAuth,
+  ApiAcceptedResponse,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 
 import {
@@ -27,9 +31,12 @@ import {
   AdminProductSchema,
   ProductCreateSchema,
   ProductUpdateSchema,
+  type ReindexResult,
+  ReindexResultSchema,
 } from '@dukkan/shared';
 
 import { Roles } from '../auth/decorators/roles.decorator';
+import { UserThrottlerGuard } from '../common/throttler/user-throttler.guard';
 import { AdminProductsService } from './admin-products.service';
 import {
   AdminProductListQueryDto,
@@ -37,6 +44,9 @@ import {
   ProductIdParamsDto,
   ProductUpdateDto,
 } from './dto/catalog.dto';
+
+/** Reindexing calls a paid API for every stale product: once a minute per admin is plenty. */
+export const REINDEX_RATE_LIMIT = { limit: 1, ttl: 60_000 } as const;
 
 const responseSchema = (schema: z.ZodType) => z.toJSONSchema(schema) as Record<string, unknown>;
 const bodySchema = (schema: z.ZodType) =>
@@ -67,6 +77,20 @@ export class AdminProductsController {
   @ApiCreatedResponse({ schema: responseSchema(AdminProductSchema) })
   create(@Body() body: ProductCreateDto): Promise<AdminProduct> {
     return this.products.create(body);
+  }
+
+  @Post('reindex')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(UserThrottlerGuard)
+  @Throttle({ default: REINDEX_RATE_LIMIT })
+  @ApiOperation({
+    summary: 'Re-embed every PENDING or FAILED product for search',
+    description: 'Answers at once with how many were scheduled; indexing runs after the response.',
+  })
+  @ApiAcceptedResponse({ schema: responseSchema(ReindexResultSchema) })
+  @ApiTooManyRequestsResponse({ description: 'More than one reindex a minute' })
+  reindex(): Promise<ReindexResult> {
+    return this.products.reindex();
   }
 
   @Patch(':id')

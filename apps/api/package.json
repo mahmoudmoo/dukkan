@@ -17,7 +17,9 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "embed:backfill": "tsx cli/embed-backfill.ts",
+    "ai:smoke-embed": "tsx cli/smoke-embed.ts"
   },
   "dependencies": {
     "@dukkan/shared": "workspace:^",
@@ -31,6 +33,7 @@
     "@prisma/adapter-pg": "~7.10.1",
     "@prisma/client": "~7.10.1",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^4.0.3",
     "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
     "express": "^5.2.1",

@@ -60,7 +60,10 @@ function makeService(overrides: Partial<Record<keyof CatalogRepository, jest.Moc
       ),
     ...overrides,
   };
-  const indexer = { productChanged: jest.fn().mockResolvedValue(undefined) };
+  const indexer = {
+    productChanged: jest.fn().mockResolvedValue(undefined),
+    reindexStale: jest.fn().mockResolvedValue(3),
+  };
   const service = new AdminProductsService(repository as unknown as CatalogRepository, indexer);
   return { service, repository, indexer };
 }
@@ -292,5 +295,14 @@ describe('AdminProductsService.update', () => {
     await expect(service.update('p1', { categoryKey: 'toys' })).rejects.toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe('AdminProductsService.reindex', () => {
+  it('reindexes the stale products and reports how many were scheduled', async () => {
+    const { service, indexer } = makeService();
+
+    await expect(service.reindex()).resolves.toEqual({ queued: 3 });
+    expect(indexer.reindexStale).toHaveBeenCalledTimes(1);
   });
 });

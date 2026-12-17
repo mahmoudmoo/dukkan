@@ -120,6 +120,13 @@ export const EnvSchema = z
     BLOB_READ_WRITE_TOKEN: z.string().trim().min(1).optional(),
     // Folder the fake storage writes to, relative to the API's working directory (apps/api).
     BLOB_LOCAL_DIR: z.string().trim().min(1).default('../web/public/uploads'),
+    // Which model turns product text into search vectors. `gemini` = gemini-embedding-001 (needs
+    // GEMINI_API_KEY); `fake` = deterministic hashed bag-of-words for local development and every
+    // test (Standards §7). Defaults to `gemini` in production and `fake` elsewhere.
+    EMBEDDING_PROVIDER: z.enum(['gemini', 'fake']).optional(),
+    // Google AI Studio API key. Optional so a deploy without it still boots: products then stay
+    // FAILED (embedding disabled) and keyword search keeps working until the key is set.
+    GEMINI_API_KEY: z.string().trim().min(1).optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
@@ -155,14 +162,32 @@ export const EnvSchema = z
         message: 'cannot be "fake" when NODE_ENV=production',
       });
     }
+    // Fake vectors only match shared words: production search would silently lose its meaning.
+    if (env.NODE_ENV === 'production' && env.EMBEDDING_PROVIDER === 'fake') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMBEDDING_PROVIDER'],
+        message: 'cannot be "fake" when NODE_ENV=production',
+      });
+    }
   })
-  .transform(({ APP_VERSION, VERCEL_GIT_COMMIT_SHA, VERCEL, BLOB_PROVIDER, ...env }) => ({
-    ...env,
-    BLOB_PROVIDER: BLOB_PROVIDER ?? (env.NODE_ENV === 'production' ? 'vercel' : 'fake'),
-    TRUST_PROXY: VERCEL === '1',
-    // Undefined locally: /health then falls back to the package version.
-    APP_VERSION: APP_VERSION ?? VERCEL_GIT_COMMIT_SHA,
-  }));
+  .transform(
+    ({
+      APP_VERSION,
+      VERCEL_GIT_COMMIT_SHA,
+      VERCEL,
+      BLOB_PROVIDER,
+      EMBEDDING_PROVIDER,
+      ...env
+    }) => ({
+      ...env,
+      BLOB_PROVIDER: BLOB_PROVIDER ?? (env.NODE_ENV === 'production' ? 'vercel' : 'fake'),
+      EMBEDDING_PROVIDER: EMBEDDING_PROVIDER ?? (env.NODE_ENV === 'production' ? 'gemini' : 'fake'),
+      TRUST_PROXY: VERCEL === '1',
+      // Undefined locally: /health then falls back to the package version.
+      APP_VERSION: APP_VERSION ?? VERCEL_GIT_COMMIT_SHA,
+    }),
+  );
 
 export type Env = z.infer<typeof EnvSchema>;
 

@@ -37,7 +37,10 @@ const PUBLIC_CACHE = 'public, s-maxage=60, stale-while-revalidate=300';
 
 describe('Catalog (integration)', () => {
   const db = useTestDatabase();
-  const indexer = { productChanged: jest.fn<Promise<void>, [string]>() };
+  const indexer = {
+    productChanged: jest.fn<Promise<void>, [string]>(),
+    reindexStale: jest.fn<Promise<number>, []>(),
+  };
   let passwordHash: string;
   let app: INestApplication;
   const server = (): App => app.getHttpServer() as App;

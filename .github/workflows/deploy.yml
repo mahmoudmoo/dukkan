@@ -87,6 +87,17 @@ jobs:
           SEED_ADMIN_PASSWORD: ${{ secrets.SEED_ADMIN_PASSWORD }}
           SEED_SHOPPER_PASSWORD: ${{ secrets.SEED_SHOPPER_PASSWORD }}
 
+      # Embeds every product still PENDING or FAILED (the seeded catalog on the first deploy, then
+      # anything an outage left behind). Skips itself until GEMINI_API_KEY is set. A failed product
+      # stays FAILED for the admin reindex, so a Gemini hiccup never blocks a deploy.
+      - name: Embed products for search
+        run: pnpm --filter @dukkan/api embed:backfill
+        continue-on-error: true
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
       - name: Install Vercel CLI
         run: npm install --global vercel@68
 

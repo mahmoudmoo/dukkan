@@ -33,7 +33,10 @@ describe('Cart (integration)', () => {
 
   beforeAll(async () => {
     passwordHash = await new PasswordHasher().hash(PASSWORD);
-    const indexer: ProductIndexer = { productChanged: () => Promise.resolve() };
+    const indexer: ProductIndexer = {
+      productChanged: () => Promise.resolve(),
+      reindexStale: () => Promise.resolve(0),
+    };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PRODUCT_INDEXER)
       .useValue(indexer)
@@ -420,7 +423,10 @@ describe('Cart (integration)', () => {
     const mat = await product();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PRODUCT_INDEXER)
-      .useValue({ productChanged: () => Promise.resolve() } satisfies ProductIndexer)
+      .useValue({
+        productChanged: () => Promise.resolve(),
+        reindexStale: () => Promise.resolve(0),
+      } satisfies ProductIndexer)
       .overrideProvider(CartCookies)
       .useFactory({
         inject: [AppConfigService],

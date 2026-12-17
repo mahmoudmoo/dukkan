@@ -58,7 +58,10 @@ describe('Checkout and orders (integration)', () => {
   const server = (): App => app.getHttpServer() as App;
 
   beforeAll(async () => {
-    const indexer: ProductIndexer = { productChanged: () => Promise.resolve() };
+    const indexer: ProductIndexer = {
+      productChanged: () => Promise.resolve(),
+      reindexStale: () => Promise.resolve(0),
+    };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PRODUCT_INDEXER)
       .useValue(indexer)

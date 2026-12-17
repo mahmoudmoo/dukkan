@@ -67,6 +67,7 @@ export {
   STOCK_MAX,
   stockStateOf,
   StockStateSchema,
+  ReindexResultSchema,
   UploadedImageSchema,
   type AdminProduct,
   type AdminProductListQuery,
@@ -81,6 +82,7 @@ export {
   type ProductSummary,
   type ProductUpdateInput,
   type StockState,
+  type ReindexResult,
   type UploadedImage,
 } from './catalog';
 export {

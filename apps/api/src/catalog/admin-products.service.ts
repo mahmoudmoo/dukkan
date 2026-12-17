@@ -16,6 +16,7 @@ import {
   ErrorCode,
   type ProductCreateInput,
   type ProductUpdateInput,
+  type ReindexResult,
 } from '@dukkan/shared';
 
 import { buildSearchText, normalizeText, slugify } from '../common/text/normalize';
@@ -150,6 +151,14 @@ export class AdminProductsService {
     }
     await this.notifyIndexer(updated.id);
     return toAdminProduct(updated);
+  }
+
+  /**
+   * Schedules a new search embedding for every PENDING or FAILED product (after a Gemini outage,
+   * or once the API key is set). The work runs after the response.
+   */
+  async reindex(): Promise<ReindexResult> {
+    return { queued: await this.indexer.reindexStale() };
   }
 
   private async categoryIdOf(key: string): Promise<string> {
