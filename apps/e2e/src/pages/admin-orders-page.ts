@@ -34,7 +34,7 @@ export class AdminOrdersPage extends AdminSectionPage {
   }
 
   get table(): Locator {
-    return this.page.getByRole('table', { name: this.t('tableLabel') });
+    return this.page.getByRole('region', { name: this.t('tableLabel'), exact: true });
   }
 
   row(number: string): Locator {
@@ -46,7 +46,10 @@ export class AdminOrdersPage extends AdminSectionPage {
     await expect(
       this.page.getByRole('button', { name: this.t('hideDetails', number), exact: true }),
     ).toHaveAttribute('aria-expanded', 'true');
-    await expect(this.page.getByText(this.t('products'), { exact: true })).toBeVisible();
+    // The details' own heading; the sidebar has a "Products" link with the same words.
+    await expect(
+      this.table.getByRole('heading', { level: 3, name: this.t('products'), exact: true }),
+    ).toBeVisible();
   }
 
   markShipped(number: string): Locator {
