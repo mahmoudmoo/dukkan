@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test';
 
 import { E2E, type Language } from '../env';
 import { AdminPage } from '../pages/admin-page';
+import { AssistantDrawer } from '../pages/assistant-drawer';
 import { SignInPage, SignUpPage } from '../pages/auth-pages';
 import { CartPage } from '../pages/cart-page';
 import { CheckoutPage, OrdersPage } from '../pages/checkout-pages';
@@ -25,6 +26,7 @@ interface Fixtures {
   cartPage: CartPage;
   checkoutPage: CheckoutPage;
   ordersPage: OrdersPage;
+  assistant: AssistantDrawer;
 }
 
 export interface Options {
@@ -81,6 +83,9 @@ export const test = base.extend<Fixtures & Options>({
   },
   ordersPage: async ({ page, lang }, use) => {
     await use(new OrdersPage(page, lang));
+  },
+  assistant: async ({ page, lang }, use) => {
+    await use(new AssistantDrawer(page, lang));
   },
 });
 

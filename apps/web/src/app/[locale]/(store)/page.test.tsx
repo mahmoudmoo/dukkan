@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
-import { NextIntlClientProvider } from 'next-intl';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getSiteUrl } from '@/lib/site-url';
+import { renderWithIntl } from '@/test/render';
 import { messagesFor, type TestLocale } from '@/test/server-intl';
 
 import HomePage, { generateMetadata } from './page';
@@ -29,11 +29,8 @@ vi.mock('@/components/catalog/home-sections', () => ({
 async function renderPage(locale: TestLocale) {
   // React cannot render async server components in jsdom, so await the page and render its tree.
   const element = (await HomePage({ params: Promise.resolve({ locale }) })) as ReactElement;
-  return render(
-    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
-      {element}
-    </NextIntlClientProvider>,
-  );
+  // The hero's ask button opens the assistant, which lives in the store layout.
+  return renderWithIntl(element, locale, { assistant: true });
 }
 
 describe.each(['en', 'ar'] as const)('HomePage (%s)', (locale) => {
@@ -45,8 +42,8 @@ describe.each(['en', 'ar'] as const)('HomePage (%s)', (locale) => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t.hero.title);
     expect(screen.getByText(t.hero.subtitle)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.hero.ask })).toHaveAttribute(
-      'aria-disabled',
-      'true',
+      'aria-haspopup',
+      'dialog',
     );
     expect(screen.getByRole('link', { name: t.hero.browse })).toHaveAttribute('href', '/search');
     // Header, footer and <main> come from the store layout, not from the page.

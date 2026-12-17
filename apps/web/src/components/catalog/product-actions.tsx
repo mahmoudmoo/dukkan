@@ -1,9 +1,10 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
+import { AskAssistantButton } from '@/components/assistant/ask-assistant-button';
+import { type ContextProduct } from '@/components/assistant/assistant-provider';
 import { QuantityStepper } from '@/components/cart/quantity-stepper';
 import { useAddToCartWithFeedback } from '@/components/cart/use-cart-feedback';
 import { CART_MAX_QUANTITY, type StockState } from '@dukkan/shared';
@@ -15,21 +16,23 @@ export interface ProductActionsProps {
   productId: string;
   stockState: StockState;
   stockLeft: number | null;
+  /** The product the assistant button asks about (its slug and the name in this language). */
+  product: ContextProduct;
 }
 
 /**
  * Quantity stepper, "Add to cart" and "Ask the assistant about this". "Add to cart" adds the
- * chosen quantity (disabled and labelled when sold out); the assistant button is wired in DUK-19
- * and until then stays in place, focusable, and says why it does nothing.
+ * chosen quantity (disabled and labelled when sold out); the assistant button opens the chat and
+ * asks about this product.
  */
 export function ProductActions({
   productId,
   stockState,
   stockLeft,
+  product,
 }: Readonly<ProductActionsProps>) {
   const t = useTranslations('catalog');
   const [quantity, setQuantity] = useState(1);
-  const hintId = useId();
   const { add, isPending } = useAddToCartWithFeedback();
   const soldOut = stockState === 'out_of_stock';
   const max = stockState === 'low_stock' && stockLeft !== null ? stockLeft : MAX_QUANTITY;
@@ -57,19 +60,12 @@ export function ProductActions({
           {soldOut ? t('product.outOfStock') : t('addToCart')}
         </button>
       </div>
-      <button
-        type="button"
-        aria-disabled="true"
-        aria-describedby={`${hintId}-ask`}
-        title={t('assistantSoon')}
-        className="bg-lilac text-indigo flex min-h-12 cursor-not-allowed items-center gap-2 rounded-[14px] px-[18px] py-3 font-extrabold"
+      <AskAssistantButton
+        product={product}
+        className="bg-lilac text-indigo hover:bg-[#e2d9ff] focus-visible:ring-primary flex min-h-12 items-center gap-2 rounded-[14px] px-[18px] py-3 font-extrabold focus-visible:ring-2 focus-visible:outline-none"
       >
-        <Sparkles className="size-[18px]" aria-hidden="true" />
         {t('product.askAbout')}
-      </button>
-      <span id={`${hintId}-ask`} hidden>
-        {t('assistantSoon')}
-      </span>
+      </AskAssistantButton>
     </div>
   );
 }

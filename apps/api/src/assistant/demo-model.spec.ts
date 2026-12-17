@@ -34,6 +34,16 @@ describe('demoShopperTurn', () => {
     expect(demoShopperTurn(request([user('add it')])).toolCalls[0]?.name).toBe('search_products');
   });
 
+  it('proposes the best match when the shopper asks to add a product they named', () => {
+    const found = toolResult({ products: [{ slug: 'steel-bottle' }, { slug: 'mat' }] });
+    expect(demoShopperTurn(request([user('add the water bottle'), found]))).toEqual({
+      toolCalls: [{ name: 'propose_add_to_cart', args: { slug: 'steel-bottle', quantity: 1 } }],
+    });
+    expect(
+      demoShopperTurn(request([user('add the water bottle'), toolResult({ products: [] })])).text,
+    ).toMatch(/couldn't find/);
+  });
+
   it('lists found products as card markers in the shopper language', () => {
     const turn = demoShopperTurn(
       request([user('سماعة', 'ar'), toolResult({ products: [{ slug: 'a' }, { slug: 'b' }] })]),
