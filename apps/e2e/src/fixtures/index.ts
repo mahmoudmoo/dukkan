@@ -4,6 +4,7 @@ import { E2E, type Language } from '../env';
 import { AdminPage } from '../pages/admin-page';
 import { SignInPage, SignUpPage } from '../pages/auth-pages';
 import { CartPage } from '../pages/cart-page';
+import { CheckoutPage, OrdersPage } from '../pages/checkout-pages';
 import { HomePage } from '../pages/home-page';
 import { StoreHeader } from '../pages/store-header';
 import { a11y, type A11y } from './a11y';
@@ -22,6 +23,8 @@ interface Fixtures {
   signUpPage: SignUpPage;
   adminPage: AdminPage;
   cartPage: CartPage;
+  checkoutPage: CheckoutPage;
+  ordersPage: OrdersPage;
 }
 
 export interface Options {
@@ -72,6 +75,12 @@ export const test = base.extend<Fixtures & Options>({
   },
   cartPage: async ({ page, lang }, use) => {
     await use(new CartPage(page, lang));
+  },
+  checkoutPage: async ({ page, lang }, use) => {
+    await use(new CheckoutPage(page, lang));
+  },
+  ordersPage: async ({ page, lang }, use) => {
+    await use(new OrdersPage(page, lang));
   },
 });
 

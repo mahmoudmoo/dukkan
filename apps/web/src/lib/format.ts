@@ -17,3 +17,16 @@ export function formatPrice(egp: number, locale: Locale): string {
 export function formatDiscount(percent: number): string {
   return `-${formatNumber(percent)}%`;
 }
+
+/** Shop time zone: an order placed late at night belongs to the day it was in Cairo. */
+const dateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** A calendar date in both languages, as in the prototype's order list: `2026-12-14`. */
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}

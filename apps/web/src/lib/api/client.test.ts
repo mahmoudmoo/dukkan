@@ -58,11 +58,27 @@ describe('apiFetch', () => {
     });
   });
 
+  it('keeps the error details, such as the sold-out product ids', async () => {
+    const details = [{ path: 'productId', message: 'p1' }];
+    server.use(
+      http.post(url('/thing'), () =>
+        HttpResponse.json(
+          { error: { code: 'OUT_OF_STOCK', message: 'no', requestId: 'r1', details } },
+          { status: 409 },
+        ),
+      ),
+    );
+    await expect(apiFetch('/thing', { method: 'POST', body: {} })).rejects.toMatchObject({
+      code: 'OUT_OF_STOCK',
+      details,
+    });
+  });
+
   it('uses UNKNOWN when the error body is not the API shape', async () => {
     server.use(http.get(url('/thing'), () => new HttpResponse('<html>', { status: 502 })));
     const error = await apiFetch('/thing').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiRequestError);
-    expect(error).toMatchObject({ status: 502, code: 'UNKNOWN' });
+    expect(error).toMatchObject({ status: 502, code: 'UNKNOWN', details: [] });
   });
 
   it('refreshes the session once on 401 and retries', async () => {

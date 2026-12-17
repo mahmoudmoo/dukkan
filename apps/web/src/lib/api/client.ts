@@ -1,4 +1,7 @@
-import { ApiErrorSchema } from '@dukkan/shared';
+import { ApiErrorSchema, type ApiError } from '@dukkan/shared';
+
+/** One `{ path, message }` entry of an API error's `details` (e.g. the sold-out product ids). */
+export type ApiErrorDetail = NonNullable<ApiError['error']['details']>[number];
 
 /** Same-origin prefix that `next.config.ts` rewrites to the API, so session cookies stay first-party. */
 export const API_PREFIX = '/api';
@@ -8,6 +11,7 @@ export class ApiRequestError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly details: readonly ApiErrorDetail[] = [],
   ) {
     super(`API request failed with ${status} ${code}`);
     this.name = 'ApiRequestError';
@@ -17,7 +21,7 @@ export class ApiRequestError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
-  /** Extra request headers, e.g. the cart's CSRF header. */
+  /** Extra request headers, e.g. the cart's CSRF header or the checkout's `Idempotency-Key`. */
   headers?: Record<string, string>;
 }
 
@@ -53,7 +57,9 @@ export function refreshSession(): Promise<boolean> {
 
 async function toError(response: Response): Promise<ApiRequestError> {
   const parsed = ApiErrorSchema.safeParse(await response.json().catch(() => null));
-  return new ApiRequestError(response.status, parsed.success ? parsed.data.error.code : 'UNKNOWN');
+  if (!parsed.success) return new ApiRequestError(response.status, 'UNKNOWN');
+  const { code, details = [] } = parsed.data.error;
+  return new ApiRequestError(response.status, code, details);
 }
 
 /**

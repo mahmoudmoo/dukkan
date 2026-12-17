@@ -174,6 +174,10 @@
       "GOOGLE_EMAIL_UNVERIFIED": "Your Google email is not verified, so it cannot be used here.",
       "GOOGLE_SIGN_IN_DISABLED": "Google sign-in is off on this site. Use your email instead.",
       "generic": "Something went wrong. Try again."
+    },
+    "guard": {
+      "checking": "Checking your account…",
+      "error": "We could not check your account."
     }
   },
   "admin": {
@@ -229,6 +233,96 @@
       "notFound": "This product is no longer available.",
       "full": "Your cart holds up to 30 different products.",
       "generic": "We could not update your cart. Try again."
+    },
+    "review": "Check this product: there isn't enough in stock for this quantity.",
+    "reviewTitle": "Some products in your cart changed. Check them before you check out."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "metaTitle": "Checkout",
+    "loading": "Loading your order…",
+    "loadError": "We could not load your cart.",
+    "shipTo": "Delivery details",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "Mahmoud Ahmed",
+    "phone": "Mobile number",
+    "city": "City",
+    "cityPlaceholder": "Choose your city",
+    "address": "Address",
+    "addressPlaceholder": "Street, building, apartment",
+    "payment": "Payment",
+    "testPay": "Test payment",
+    "testPaySub": "Test mode: no real money is charged",
+    "testBadge": "TEST",
+    "cardNumber": "Card number",
+    "expiry": "Expiry (MM/YY)",
+    "cvc": "Security code (CVC)",
+    "testCards": "Use {approved} with any future date and any 3 digits. {declined} is always declined.",
+    "summary": "Order summary",
+    "lineQuantity": "{name} × {quantity}",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "free": "Free",
+    "total": "Total",
+    "freeOver": "Free shipping on orders over EGP 1,500",
+    "placeOrder": "Place order",
+    "placing": "Placing your order…",
+    "emptyCart": "Your cart is empty, so there is nothing to check out.",
+    "startShopping": "Start shopping",
+    "backToCart": "Back to your cart",
+    "errors": {
+      "fullName": "Enter your full name (at least 3 letters).",
+      "phone": "Enter an Egyptian mobile number, e.g. 01012345678.",
+      "city": "Choose your city.",
+      "addressLine": "Enter your address (street, building, apartment).",
+      "cardNumber": "Enter the card number.",
+      "expiry": "Enter the expiry as MM/YY.",
+      "cvc": "Enter the 3 or 4 digit code.",
+      "outOfStock": "Some products just sold out or don't have enough in stock.",
+      "cartChanged": "Some products in your cart are no longer available.",
+      "reviewCart": "Review your cart",
+      "declined": "Card declined, try another card.",
+      "cartEmpty": "Your cart is empty.",
+      "alreadyPlaced": "This order may already be placed. Check My orders before you try again.",
+      "myOrders": "Open My orders",
+      "rateLimited": "Too many attempts. Wait a minute and try again.",
+      "network": "We could not reach the store. Try again: you won't be charged twice.",
+      "generic": "We could not place your order. Try again."
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "metaTitle": "My orders",
+    "loading": "Loading your orders…",
+    "loadError": "We could not load your orders.",
+    "empty": "You haven't placed any orders yet.",
+    "startShopping": "Start shopping",
+    "list": "Your orders, newest first",
+    "items": "{count, plural, one {1 item} other {# items}}",
+    "placedOn": "Placed on {date}",
+    "showItems": "Show the products in {number}",
+    "hideItems": "Hide the products in {number}",
+    "linesLoading": "Loading the products…",
+    "linesError": "We could not load the products of this order.",
+    "unitPrice": "{price} each",
+    "lineQuantity": "Quantity {quantity}",
+    "previous": "Newer orders",
+    "next": "Older orders",
+    "pageOf": "Page {page} of {pages}",
+    "status": {
+      "NEW": "New",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "placed": {
+      "metaTitle": "Order placed",
+      "title": "Order placed!",
+      "number": "Order number",
+      "total": "Total",
+      "track": "Track my orders",
+      "keepShopping": "Keep shopping",
+      "notFound": "We could not find this order."
     }
   }
 }

@@ -1,6 +1,8 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import { Suspense } from 'react';
 
 import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,7 +12,7 @@ import { signInHref } from '@/lib/auth/next-path';
 import { useMe } from '@/lib/auth/session';
 import { useCart } from '@/lib/cart/use-cart';
 import { formatPrice } from '@/lib/format';
-import type { Cart } from '@dukkan/shared';
+import { shippingFor, type Cart } from '@dukkan/shared';
 
 import { CartLineRow } from './cart-line-row';
 
@@ -28,12 +30,18 @@ function CartSkeleton({ label }: { label: string }) {
   );
 }
 
-/** Subtotal, free shipping, total and "Checkout" (signed-out shoppers sign in first). */
+/** Product ids that checkout sent back to look at (`/cart?review=id1,id2`). */
+function useReviewIds(): ReadonlySet<string> {
+  const review = useSearchParams().get('review');
+  return new Set(review ? review.split(',').filter(Boolean) : []);
+}
+
+/** Subtotal, shipping (free from EGP 1,500), total and "Checkout" (signed-out shoppers sign in first). */
 function CartSummary({ cart }: { cart: Cart }) {
   const t = useTranslations('cart');
   const locale = useLocale() as Locale;
   const signedIn = useMe().data != null;
-  const total = formatPrice(cart.subtotalEgp, locale);
+  const shipping = shippingFor(cart.subtotalEgp);
 
   return (
     <aside
@@ -46,16 +54,20 @@ function CartSummary({ cart }: { cart: Cart }) {
       <dl className="flex flex-col gap-2.5">
         <div className="flex justify-between gap-4">
           <dt>{t('subtotal')}</dt>
-          <dd className="font-bold">{total}</dd>
+          <dd className="font-bold">{formatPrice(cart.subtotalEgp, locale)}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt>{t('shipping')}</dt>
-          <dd className="font-bold">{t('free')}</dd>
+          <dd className="font-bold">
+            {shipping === 0 ? t('free') : formatPrice(shipping, locale)}
+          </dd>
         </div>
         <div aria-hidden="true" className="my-1 h-px bg-[#45337f]" />
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-[17px] font-bold">{t('total')}</dt>
-          <dd className="font-display text-accent-yellow text-[26px] font-black">{total}</dd>
+          <dd className="font-display text-accent-yellow text-[26px] font-black">
+            {formatPrice(cart.subtotalEgp + shipping, locale)}
+          </dd>
         </div>
       </dl>
       <Link
@@ -69,11 +81,11 @@ function CartSummary({ cart }: { cart: Cart }) {
   );
 }
 
-/** The cart page body (prototype `s-cart-*`): lines and summary, or the empty state. */
-export function CartView() {
+function CartBody() {
   const t = useTranslations('cart');
   const common = useTranslations('common');
   const cart = useCart();
+  const reviewIds = useReviewIds();
 
   if (cart.isPending) return <CartSkeleton label={t('loading')} />;
   if (cart.isError) {
@@ -101,14 +113,38 @@ export function CartView() {
     );
   }
 
+  const flagged = cart.data.items.some((line) => reviewIds.has(line.productId));
   return (
     <div className="flex flex-wrap items-start gap-6">
-      <ul aria-label={t('lines')} className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
-        {cart.data.items.map((line) => (
-          <CartLineRow key={line.productId} line={line} />
-        ))}
-      </ul>
+      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-3">
+        {flagged ? (
+          <p
+            role="alert"
+            className="rounded-2xl border-2 border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold text-[#6b4a00]"
+          >
+            {t('reviewTitle')}
+          </p>
+        ) : null}
+        <ul aria-label={t('lines')} className="flex flex-col gap-3">
+          {cart.data.items.map((line) => (
+            <CartLineRow key={line.productId} line={line} flagged={reviewIds.has(line.productId)} />
+          ))}
+        </ul>
+      </div>
       <CartSummary cart={cart.data} />
     </div>
+  );
+}
+
+/**
+ * The cart page body (prototype `s-cart-*`): lines and summary, or the empty state. It reads
+ * `?review=`, so it sits in a Suspense boundary to keep the page itself static.
+ */
+export function CartView() {
+  const t = useTranslations('cart');
+  return (
+    <Suspense fallback={<CartSkeleton label={t('loading')} />}>
+      <CartBody />
+    </Suspense>
   );
 }

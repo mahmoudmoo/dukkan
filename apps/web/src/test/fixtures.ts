@@ -3,6 +3,9 @@ import type {
   CartLine,
   Category,
   Me,
+  OrderDetail,
+  OrderPage,
+  OrderSummary,
   ProductDetail,
   ProductPage,
   ProductSummary,
@@ -93,4 +96,53 @@ export function cartWith(items: CartLine[]): Cart {
     subtotalEgp: items.reduce((sum, line) => (line.available ? sum + line.lineTotalEgp : sum), 0),
     itemCount: items.reduce((sum, line) => sum + line.quantity, 0),
   };
+}
+
+/** An order in "My orders"; override any field. Defaults: a new, paid order of 2 units. */
+export function orderSummary(overrides: Partial<OrderSummary> = {}): OrderSummary {
+  return {
+    id: 'ordaaaaaaaaaaaaaaaaaaaa1',
+    number: 'DK-100231',
+    status: 'NEW',
+    paymentStatus: 'PAID',
+    totalEgp: 2598,
+    itemCount: 2,
+    createdAt: '2026-12-14T23:30:00.000Z',
+    ...overrides,
+  };
+}
+
+/** One order with its lines; override any field. */
+export function orderDetail(overrides: Partial<OrderDetail> = {}): OrderDetail {
+  return {
+    ...orderSummary(),
+    subtotalEgp: 2598,
+    shippingEgp: 0,
+    shipping: {
+      fullName: 'Mona Shopper',
+      phone: '01012345678',
+      city: 'Cairo',
+      addressLine: '12 Nile Street, flat 4',
+    },
+    payment: { status: 'PAID', cardBrand: 'visa', cardLast4: '4242' },
+    items: [
+      {
+        productId: 'p-buds',
+        nameAr: 'سماعة سبورت بودز برو',
+        nameEn: 'Sport Buds Pro',
+        imageUrl: '/seed/p1.jpg',
+        unitPriceEgp: 1299,
+        quantity: 2,
+        lineTotalEgp: 2598,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+export function orderPage(
+  items: OrderSummary[],
+  { page = 1, totalPages = 1, total = items.length } = {},
+): OrderPage {
+  return { items, page, pageSize: 10, total, totalPages };
 }
