@@ -5,13 +5,20 @@ import { useTransition } from 'react';
 
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { PRICE_FILTERS, type PriceFilter } from '@/lib/catalog/price-filter';
-import { cn } from '@/lib/utils';
+
+import { FilterPill, filterHref } from './filter-pill';
+
+export interface PriceFilterPillsProps {
+  value: PriceFilter;
+  /** Other URL parameters to keep when the price changes (the search page's `q` and category). */
+  keep?: Readonly<Record<string, string>>;
+}
 
 /**
  * Any / Under 1,000 / Under 2,000. The choice lives in the URL (`?price=u1000`), so it survives
  * a reload and can be shared; the server renders the filtered first page.
  */
-export function PriceFilterPills({ value }: Readonly<{ value: PriceFilter }>) {
+export function PriceFilterPills({ value, keep = {} }: Readonly<PriceFilterPillsProps>) {
   const t = useTranslations('catalog.price');
   const router = useRouter();
   const pathname = usePathname();
@@ -19,37 +26,26 @@ export function PriceFilterPills({ value }: Readonly<{ value: PriceFilter }>) {
 
   function pick(filter: PriceFilter) {
     if (filter === value) return;
+    const query = filter === 'any' ? keep : { ...keep, price: filter };
     startTransition(() => {
-      router.replace(filter === 'any' ? pathname : { pathname, query: { price: filter } }, {
-        scroll: false,
-      });
+      router.replace(filterHref(pathname, query), { scroll: false });
     });
   }
 
   return (
     <div role="group" aria-label={t('label')} aria-busy={pending} className="flex flex-wrap gap-2">
-      {PRICE_FILTERS.map((filter) => {
-        const active = filter === value;
-        return (
-          <button
-            key={filter}
-            type="button"
-            aria-pressed={active}
-            onClick={() => {
-              pick(filter);
-            }}
-            className={cn(
-              'focus-visible:ring-ring min-h-[42px] rounded-full border-2 px-[18px] py-2 font-bold transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none',
-              active
-                ? 'border-indigo bg-indigo text-white'
-                : 'text-indigo hover:bg-lilac border-[#e4def5] bg-white',
-            )}
-          >
-            {/* Keys are the closed PRICE_FILTERS union. */}
-            {t(filter)}
-          </button>
-        );
-      })}
+      {PRICE_FILTERS.map((filter) => (
+        <FilterPill
+          key={filter}
+          active={filter === value}
+          onClick={() => {
+            pick(filter);
+          }}
+        >
+          {/* Keys are the closed PRICE_FILTERS union. */}
+          {t(filter)}
+        </FilterPill>
+      ))}
     </div>
   );
 }

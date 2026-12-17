@@ -11,12 +11,15 @@ export interface ProductGridProps {
   categoryNames: Readonly<Record<string, string>>;
   /** How many leading cards load their photo eagerly. */
   eagerCount?: number;
+  /** Search results only: product id → match percent (`null` for a words-only match). */
+  matchPercents?: Readonly<Record<string, number | null>>;
 }
 
 export function ProductGrid({
   products,
   categoryNames,
   eagerCount = 0,
+  matchPercents = {},
 }: Readonly<ProductGridProps>) {
   return (
     <ul className={GRID}>
@@ -26,6 +29,7 @@ export function ProductGrid({
             product={product}
             categoryName={categoryNames[product.categoryKey] ?? product.categoryKey}
             eager={index < eagerCount}
+            matchPercent={matchPercents[product.id] ?? null}
           />
         </li>
       ))}

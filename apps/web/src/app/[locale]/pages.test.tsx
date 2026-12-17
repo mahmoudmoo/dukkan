@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { messagesFor, type TestLocale } from '@/test/server-intl';
 
-import SearchPage, { generateMetadata as searchMetadata } from './(store)/search/page';
 import SignInPage, { generateMetadata as signInMetadata } from './(store)/sign-in/page';
 import SignUpPage, { generateMetadata as signUpMetadata } from './(store)/sign-up/page';
 import AdminOrdersPage, { generateMetadata as ordersMetadata } from './admin/orders/page';
@@ -36,33 +35,6 @@ function show(element: ReactElement, locale: TestLocale) {
     </NextIntlClientProvider>,
   );
 }
-
-describe.each(LOCALES)('search page (%s)', (locale) => {
-  const t = messagesFor(locale).search;
-
-  it('names the trimmed query', async () => {
-    show(
-      await SearchPage({
-        params: params(locale),
-        searchParams: Promise.resolve({ q: ['  gym gear ', 'ignored'] }),
-      }),
-      locale,
-    );
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('gym gear');
-    expect(screen.getByText(t.comingSoon)).toBeInTheDocument();
-  });
-
-  it('shows all products without a query', async () => {
-    show(await SearchPage({ params: params(locale), searchParams: Promise.resolve({}) }), locale);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t.allTitle);
-  });
-
-  it('is kept out of search engines', async () => {
-    await expect(
-      searchMetadata({ params: params(locale), searchParams: Promise.resolve({}) }),
-    ).resolves.toEqual({ title: t.metaTitle, robots: { index: false, follow: true } });
-  });
-});
 
 describe.each(LOCALES)('sign-in and sign-up pages (%s)', (locale) => {
   const t = messagesFor(locale).auth;
@@ -136,7 +108,6 @@ describe('pages with an unknown locale', () => {
   const searchParams = Promise.resolve({});
 
   it.each([
-    ['search', () => SearchPage({ params: params('fr'), searchParams })],
     ['sign-in', () => SignInPage({ params: params('fr'), searchParams })],
     ['sign-up', () => SignUpPage({ params: params('fr'), searchParams })],
     ['admin overview', () => AdminOverviewPage({ params: params('fr') })],
@@ -147,7 +118,6 @@ describe('pages with an unknown locale', () => {
   });
 
   it.each([
-    ['search', () => searchMetadata({ params: params('fr'), searchParams })],
     ['sign-in', () => signInMetadata({ params: params('fr'), searchParams })],
     ['sign-up', () => signUpMetadata({ params: params('fr'), searchParams })],
     ['admin overview', () => overviewMetadata({ params: params('fr') })],

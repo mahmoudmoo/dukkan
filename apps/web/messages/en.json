@@ -89,6 +89,7 @@
     "addToCart": "Add to cart",
     "assistantSoon": "The assistant arrives soon.",
     "discount": "{percent}% off",
+    "match": "{n}% match",
     "wasPrice": "Was {price}",
     "empty": "No products here yet.",
     "emptyFiltered": "No products in this price range. Try another one.",
@@ -121,10 +122,16 @@
     }
   },
   "search": {
-    "metaTitle": "Search",
     "title": "Results for “{q}”",
     "allTitle": "All products",
-    "comingSoon": "Search results arrive soon. Meanwhile, browse the categories above."
+    "semantic": "Semantic search",
+    "degraded": "Showing word matches only right now.",
+    "empty": "No results. Try one of these searches:",
+    "errorTitle": "We could not search right now.",
+    "rateLimited": "Too many searches in a minute. Wait a moment and try again.",
+    "categoryLabel": "Category",
+    "allCategories": "All",
+    "tryLabel": "Searches to try"
   },
   "auth": {
     "signIn": {

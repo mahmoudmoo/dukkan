@@ -8,6 +8,7 @@ import { Suspense } from 'react';
 import { CategoryCardsSkeleton } from '@/components/catalog/category-cards';
 import { FeaturedProducts, HomeCategories } from '@/components/catalog/home-sections';
 import { ProductGridSkeleton } from '@/components/catalog/product-grid';
+import { TrySearchChips } from '@/components/search/try-search-chips';
 import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { FEATURED_COUNT } from '@/lib/catalog/query';
@@ -66,7 +67,6 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: 'home' });
   const tCatalog = await getTranslations({ locale, namespace: 'catalog' });
-  const examples = [t('tryMeaning.example1'), t('tryMeaning.example2'), t('tryMeaning.example3')];
 
   // The store layout supplies the header, footer and `<main>`.
   return (
@@ -148,18 +148,7 @@ export default async function HomePage({ params }: Readonly<HomePageProps>) {
           </h2>
           <p className="text-muted-foreground text-[13px]">{t('tryMeaning.hint')}</p>
         </div>
-        <ul className="flex flex-wrap gap-2">
-          {examples.map((example) => (
-            <li key={example}>
-              <Link
-                href={{ pathname: '/search', query: { q: example } }}
-                className="border-indigo text-indigo hover:bg-indigo focus-visible:ring-ring flex min-h-11 items-center rounded-full border-2 bg-white px-4 py-2 font-bold hover:text-white focus-visible:ring-2 focus-visible:outline-none"
-              >
-                {example}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <TrySearchChips />
       </section>
 
       <section aria-labelledby="home-categories">

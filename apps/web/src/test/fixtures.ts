@@ -9,6 +9,8 @@ import type {
   ProductDetail,
   ProductPage,
   ProductSummary,
+  SearchResponse,
+  SearchResult,
 } from '@dukkan/shared';
 
 export const adminUser: Me = {
@@ -145,4 +147,12 @@ export function orderPage(
   { page = 1, totalPages = 1, total = items.length } = {},
 ): OrderPage {
   return { items, page, pageSize: 10, total, totalPages };
+}
+
+/** A `GET /search` answer for these results; override `query`, `tookMs` or `degraded`. */
+export function searchResponse(
+  results: SearchResult[],
+  overrides: Partial<Omit<SearchResponse, 'results'>> = {},
+): SearchResponse {
+  return { query: 'gym', results, tookMs: 42, degraded: false, ...overrides };
 }
