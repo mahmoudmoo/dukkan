@@ -87,7 +87,6 @@
     "productCount": "{count, plural, =0 {No products} one {1 product} other {{n} products}}",
     "comingSoon": "Coming soon",
     "addToCart": "Add to cart",
-    "addToCartSoon": "Adding to the cart arrives soon.",
     "assistantSoon": "The assistant arrives soon.",
     "discount": "{percent}% off",
     "wasPrice": "Was {price}",
@@ -200,6 +199,36 @@
       "metaTitle": "Admin orders",
       "title": "Orders",
       "comingSoon": "Order management arrives here soon."
+    }
+  },
+  "cart": {
+    "title": "Your cart",
+    "metaTitle": "Your cart",
+    "loading": "Loading your cart…",
+    "loadError": "We could not load your cart.",
+    "empty": "Your cart is empty.",
+    "startShopping": "Start shopping",
+    "lines": "Products in your cart",
+    "quantityOf": "Quantity of {name}",
+    "remove": "Remove",
+    "removeItem": "Remove {name} from the cart",
+    "eachPrice": "{price} each",
+    "unavailable": "No longer available",
+    "summary": "Order summary",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "free": "Free",
+    "total": "Total",
+    "checkout": "Checkout",
+    "loginNote": "You will sign in next. Your cart is saved.",
+    "added": "Added to your cart.",
+    "viewCart": "View cart",
+    "addOne": "Add {name} to the cart",
+    "errors": {
+      "outOfStock": "Sorry, this product just sold out.",
+      "notFound": "This product is no longer available.",
+      "full": "Your cart holds up to 30 different products.",
+      "generic": "We could not update your cart. Try again."
     }
   }
 }

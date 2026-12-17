@@ -14,4 +14,8 @@ export const handlers = [
   // Signed out unless a test says otherwise.
   http.get(`${SAME_ORIGIN_API}/me`, () => new HttpResponse(null, { status: 401 })),
   http.post(`${SAME_ORIGIN_API}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+  // An empty cart unless a test says otherwise.
+  http.get(`${SAME_ORIGIN_API}/cart`, () =>
+    HttpResponse.json({ items: [], subtotalEgp: 0, itemCount: 0 }),
+  ),
 ];

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiFetch, ApiRequestError } from '@/lib/api/client';
+import { CART_KEY } from '@/lib/cart/use-cart';
 import {
   MeSchema,
   SessionSchema,
@@ -34,14 +35,18 @@ export function useMe() {
   });
 }
 
-/** Signup, login and Google all answer `{ user }` and set the session cookies. */
+/**
+ * Signup, login and Google all answer `{ user }` and set the session cookies. The API has just
+ * moved the guest cart into the account, so the cached cart is refetched.
+ */
 function useSessionMutation<Input>(path: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: Input): Promise<Me> =>
       SessionSchema.parse(await apiFetch<unknown>(path, { method: 'POST', body: input })).user,
-    onSuccess: (user) => {
+    onSuccess: async (user) => {
       queryClient.setQueryData(ME_KEY, user);
+      await queryClient.invalidateQueries({ queryKey: CART_KEY });
     },
   });
 }

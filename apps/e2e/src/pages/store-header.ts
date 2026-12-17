@@ -46,6 +46,11 @@ export class StoreHeader {
     await expect(this.signInLink).toBeVisible();
   }
 
+  /** The number on the cart badge. */
+  get cartCount(): Locator {
+    return this.root.getByTestId('cart-count');
+  }
+
   async search(query: string): Promise<void> {
     const box = this.root.getByRole('search');
     await box.getByLabel(message(this.lang, 'store.search.label')).fill(query);

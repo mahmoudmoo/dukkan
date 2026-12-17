@@ -1,9 +1,13 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
+import { api, cartLine, cartWith } from '@/test/fixtures';
+import { server } from '@/test/msw/server';
 import { router } from '@/test/navigation';
 import { renderWithIntl } from '@/test/render';
+import type { StockState } from '@dukkan/shared';
 
 import ar from '../../../messages/ar.json';
 import en from '../../../messages/en.json';
@@ -43,42 +47,84 @@ describe.each([
   ['ar', ar],
 ] as const)('ProductActions (%s)', (locale, messages) => {
   const t = messages.catalog;
+  const quantity = () =>
+    within(screen.getByRole('group', { name: t.product.quantity })).getByRole('status');
+  const show = (stockState: StockState, stockLeft: number | null) =>
+    renderWithIntl(
+      <ProductActions productId="p-buds" stockState={stockState} stockLeft={stockLeft} />,
+      locale,
+      { toasts: true },
+    );
 
   it('steps the quantity between 1 and the units left', async () => {
     const user = userEvent.setup();
-    renderWithIntl(<ProductActions stockState="low_stock" stockLeft={2} />, locale);
+    show('low_stock', 2);
     const less = screen.getByRole('button', { name: t.product.decrease });
     const more = screen.getByRole('button', { name: t.product.increase });
-    expect(screen.getByRole('status')).toHaveTextContent('1');
+    expect(quantity()).toHaveTextContent('1');
     expect(less).toBeDisabled();
     await user.click(more);
-    expect(screen.getByRole('status')).toHaveTextContent('2');
+    expect(quantity()).toHaveTextContent('2');
     expect(more).toBeDisabled();
     await user.click(less);
-    expect(screen.getByRole('status')).toHaveTextContent('1');
+    expect(quantity()).toHaveTextContent('1');
   });
 
   it('caps an in-stock product at the maximum quantity', async () => {
     const user = userEvent.setup();
-    renderWithIntl(<ProductActions stockState="in_stock" stockLeft={null} />, locale);
+    show('in_stock', null);
     const more = screen.getByRole('button', { name: t.product.increase });
     for (let step = 0; step < 12; step += 1) {
       if (!(more as HTMLButtonElement).disabled) await user.click(more);
     }
-    expect(screen.getByRole('status')).toHaveTextContent('10');
+    expect(quantity()).toHaveTextContent('10');
   });
 
-  it('cannot pick a quantity when the product is sold out', () => {
-    renderWithIntl(<ProductActions stockState="out_of_stock" stockLeft={null} />, locale);
-    expect(screen.getByRole('status')).toHaveTextContent('0');
+  it('disables the stepper and the add button when the product is sold out', () => {
+    show('out_of_stock', null);
     expect(screen.getByRole('button', { name: t.product.increase })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.product.outOfStock })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: t.addToCart })).not.toBeInTheDocument();
   });
 
-  it('shows add-to-cart and ask-the-assistant, explaining they arrive soon', () => {
-    renderWithIntl(<ProductActions stockState="in_stock" stockLeft={null} />, locale);
-    expect(screen.getByRole('button', { name: t.addToCart })).toHaveAccessibleDescription(
-      t.addToCartSoon,
+  it('adds the chosen quantity, then offers the cart in a toast', async () => {
+    const user = userEvent.setup();
+    let added: unknown;
+    server.use(
+      http.post(api('/cart/items'), async ({ request }) => {
+        added = await request.json();
+        return HttpResponse.json(cartWith([cartLine({ quantity: 3 })]));
+      }),
     );
+    show('in_stock', null);
+    await user.click(screen.getByRole('button', { name: t.product.increase }));
+    await user.click(screen.getByRole('button', { name: t.product.increase }));
+    await user.click(screen.getByRole('button', { name: t.addToCart }));
+    expect(await screen.findByText(messages.cart.added)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: messages.cart.viewCart })).toHaveAttribute(
+      'href',
+      '/cart',
+    );
+    expect(added).toEqual({ productId: 'p-buds', quantity: 3 });
+  });
+
+  it('says why an add failed', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(api('/cart/items'), () =>
+        HttpResponse.json(
+          { error: { code: 'OUT_OF_STOCK', message: 'x', requestId: 'r1' } },
+          { status: 409 },
+        ),
+      ),
+    );
+    show('in_stock', null);
+    await user.click(screen.getByRole('button', { name: t.addToCart }));
+    expect(await screen.findByText(messages.cart.errors.outOfStock)).toBeInTheDocument();
+  });
+
+  it('keeps ask-the-assistant, explaining it arrives soon', () => {
+    show('in_stock', null);
     expect(screen.getByRole('button', { name: t.product.askAbout })).toHaveAccessibleDescription(
       t.assistantSoon,
     );

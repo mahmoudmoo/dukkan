@@ -87,7 +87,6 @@
     "productCount": "{count, plural, zero {مفيش منتجات} one {منتج واحد} two {منتجين} few {{n} منتجات} many {{n} منتج} other {{n} منتج}}",
     "comingSoon": "قريباً",
     "addToCart": "أضف للسلة",
-    "addToCartSoon": "الإضافة للسلة جاية قريب.",
     "assistantSoon": "المساعد جاي قريب.",
     "discount": "خصم {percent}%",
     "wasPrice": "كان {price}",
@@ -200,6 +199,36 @@
       "metaTitle": "الإدارة: الطلبات",
       "title": "الطلبات",
       "comingSoon": "إدارة الطلبات هتظهر هنا قريب."
+    }
+  },
+  "cart": {
+    "title": "سلة المشتريات",
+    "metaTitle": "سلة المشتريات",
+    "loading": "بنحمّل السلة…",
+    "loadError": "معرفناش نحمّل السلة.",
+    "empty": "السلة فاضية.",
+    "startShopping": "ابدأ التسوق",
+    "lines": "المنتجات اللي في السلة",
+    "quantityOf": "كمية {name}",
+    "remove": "شيل",
+    "removeItem": "شيل {name} من السلة",
+    "eachPrice": "{price} للقطعة",
+    "unavailable": "مبقاش متاح",
+    "summary": "ملخص الطلب",
+    "subtotal": "المجموع",
+    "shipping": "الشحن",
+    "free": "مجاني",
+    "total": "الإجمالي",
+    "checkout": "إتمام الشراء",
+    "loginNote": "هتسجّل دخول في الخطوة الجاية، وسلتك محفوظة.",
+    "added": "اتضاف للسلة.",
+    "viewCart": "شوف السلة",
+    "addOne": "أضف {name} للسلة",
+    "errors": {
+      "outOfStock": "للأسف المنتج ده خلص من المخزن.",
+      "notFound": "المنتج ده مبقاش متاح.",
+      "full": "السلة تشيل لحد 30 منتج مختلف.",
+      "generic": "معرفناش نحدّث السلة. حاول تاني."
     }
   }
 }

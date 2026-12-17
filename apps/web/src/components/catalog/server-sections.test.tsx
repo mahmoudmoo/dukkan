@@ -1,7 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ToastProvider } from '@/components/ui/toast';
 import { categories, productDetail, productPage, productSummary } from '@/test/fixtures';
 import { messagesFor, type TestLocale } from '@/test/server-intl';
 
@@ -27,9 +29,11 @@ beforeEach(() => {
 
 function show(element: ReactElement, locale: TestLocale = 'en') {
   return render(
-    <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
-      {element}
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale={locale} messages={messagesFor(locale)}>
+        <ToastProvider>{element}</ToastProvider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 

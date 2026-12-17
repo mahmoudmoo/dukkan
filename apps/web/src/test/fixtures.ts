@@ -1,4 +1,12 @@
-import type { Category, Me, ProductDetail, ProductPage, ProductSummary } from '@dukkan/shared';
+import type {
+  Cart,
+  CartLine,
+  Category,
+  Me,
+  ProductDetail,
+  ProductPage,
+  ProductSummary,
+} from '@dukkan/shared';
 
 export const adminUser: Me = {
   id: 'u-admin',
@@ -57,4 +65,32 @@ export function productPage(
   { page = 1, totalPages = 1, total = items.length } = {},
 ): ProductPage {
   return { items, page, pageSize: 12, total, totalPages };
+}
+
+/** A cart line; override any field. Defaults: 2 x 1,299 EGP, plenty in stock, available. */
+export function cartLine(overrides: Partial<CartLine> = {}): CartLine {
+  const line: CartLine = {
+    productId: 'p-buds',
+    slug: 'sport-buds-pro',
+    nameAr: 'سماعة سبورت بودز برو',
+    nameEn: 'Sport Buds Pro',
+    imageUrl: '/seed/p1.jpg',
+    unitPriceEgp: 1299,
+    compareAtPriceEgp: 1599,
+    quantity: 2,
+    stock: 25,
+    lineTotalEgp: 0,
+    available: true,
+    ...overrides,
+  };
+  return { ...line, lineTotalEgp: overrides.lineTotalEgp ?? line.unitPriceEgp * line.quantity };
+}
+
+/** A cart holding `items`, with the totals the API would send. */
+export function cartWith(items: CartLine[]): Cart {
+  return {
+    items,
+    subtotalEgp: items.reduce((sum, line) => (line.available ? sum + line.lineTotalEgp : sum), 0),
+    itemCount: items.reduce((sum, line) => sum + line.quantity, 0),
+  };
 }

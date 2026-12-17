@@ -1,7 +1,10 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 
-import { productSummary } from '@/test/fixtures';
+import { api, cartLine, cartWith, productSummary } from '@/test/fixtures';
+import { server } from '@/test/msw/server';
 import { renderWithIntl } from '@/test/render';
 
 import ar from '../../../messages/ar.json';
@@ -17,7 +20,9 @@ describe.each([
   ['ar', ar, 'سماعة سبورت بودز برو', '1,299 ج.م', '1,599 ج.م'],
 ] as const)('ProductCard (%s)', (locale, messages, name, price, old) => {
   it('shows the name as the link, the price, the old price and the discount', () => {
-    renderWithIntl(<ProductCard product={productSummary()} categoryName="Cat" />, locale);
+    renderWithIntl(<ProductCard product={productSummary()} categoryName="Cat" />, locale, {
+      toasts: true,
+    });
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/p/sport-buds-pro');
     expect(screen.getByText(price)).toBeInTheDocument();
     expect(screen.getByText(old).tagName).toBe('DEL');
@@ -37,6 +42,7 @@ describe.each([
         categoryName="Cat"
       />,
       locale,
+      { toasts: true },
     );
     expect(screen.queryByText('-19%')).not.toBeInTheDocument();
     expect(screen.queryByText(old)).not.toBeInTheDocument();
@@ -46,15 +52,44 @@ describe.each([
     renderWithIntl(
       <ProductCard product={productSummary({ stockState: 'out_of_stock' })} categoryName="Cat" />,
       locale,
+      { toasts: true },
     );
     expect(screen.getByText(messages.catalog.product.outOfStock)).toBeInTheDocument();
   });
 
-  it('keeps the add button in place, disabled, explaining it arrives soon', () => {
-    renderWithIntl(<ProductCard product={productSummary()} categoryName="Cat" />, locale);
-    const add = screen.getByRole('button', { name: messages.catalog.addToCart });
-    expect(add).toHaveAttribute('aria-disabled', 'true');
-    expect(add).toHaveAccessibleDescription(messages.catalog.addToCartSoon);
+  it('adds one unit with the "+" button and says so with a link to the cart', async () => {
+    const user = userEvent.setup();
+    let added: unknown;
+    server.use(
+      http.post(api('/cart/items'), async ({ request }) => {
+        added = await request.json();
+        return HttpResponse.json(cartWith([cartLine({ quantity: 1 })]));
+      }),
+    );
+    renderWithIntl(<ProductCard product={productSummary()} categoryName="Cat" />, locale, {
+      toasts: true,
+    });
+    await user.click(
+      screen.getByRole('button', { name: messages.cart.addOne.replace('{name}', name) }),
+    );
+    expect(await screen.findByText(messages.cart.added)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: messages.cart.viewCart })).toHaveAttribute(
+      'href',
+      '/cart',
+    );
+    expect(added).toEqual({ productId: 'p-buds', quantity: 1 });
+  });
+
+  it('disables the "+" button of a sold-out product and says why', () => {
+    renderWithIntl(
+      <ProductCard product={productSummary({ stockState: 'out_of_stock' })} categoryName="Cat" />,
+      locale,
+      { toasts: true },
+    );
+    const add = screen.getByRole('button', {
+      name: (label) => label.endsWith(messages.catalog.product.outOfStock),
+    });
+    expect(add).toBeDisabled();
   });
 });
 
@@ -62,6 +97,8 @@ describe('ProductCard photo', () => {
   it('loads eagerly only when asked, and skips a photo from an unknown host', () => {
     const { container, rerender } = renderWithIntl(
       <ProductCard product={productSummary()} categoryName="Cat" eager />,
+      'en',
+      { toasts: true },
     );
     expect(container.querySelector('img')).toHaveAttribute('loading', 'eager');
     rerender(
@@ -86,6 +123,8 @@ describe('ProductGrid', () => {
         categoryNames={{ electronics: 'Electronics', sports: 'Sports' }}
         eagerCount={1}
       />,
+      'en',
+      { toasts: true },
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText('Sports')).toBeInTheDocument();

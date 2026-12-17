@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { adminUser, api, shopperUser } from '@/test/fixtures';
+import { adminUser, api, cartLine, cartWith, shopperUser } from '@/test/fixtures';
 import { server } from '@/test/msw/server';
 import { renderWithIntl } from '@/test/render';
 
@@ -66,9 +66,14 @@ describe.each([
     await screen.findByRole('link', { name: t.nav.signIn });
   });
 
-  it('shows the cart count with an accessible label', () => {
-    renderWithIntl(<StoreHeader cartCount={3} />, locale);
-    expect(screen.getByTestId('cart-count')).toHaveTextContent('3');
+  it('shows the live cart count from the API', async () => {
+    server.use(
+      http.get(api('/cart'), () => HttpResponse.json(cartWith([cartLine({ quantity: 3 })]))),
+    );
+    renderWithIntl(<StoreHeader />, locale);
+    await waitFor(() => {
+      expect(screen.getByTestId('cart-count')).toHaveTextContent('3');
+    });
   });
 
   it('offers sign-in that returns to the current page for a visitor', async () => {

@@ -6,14 +6,16 @@ import { renderWithIntl } from '@/test/render';
 
 import { Button } from './button';
 import { ConfirmDialog } from './dialog';
-import { ToastProvider, useToast } from './toast';
+import { ToastProvider, useToast, type ToastAction } from './toast';
 
-function ToastDemo({ tone }: { tone?: 'success' | 'error' }) {
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation')).navigation());
+
+function ToastDemo({ tone, action }: { tone?: 'success' | 'error'; action?: ToastAction }) {
   const toast = useToast();
   return (
     <Button
       onClick={() => {
-        toast.show('Saved', tone);
+        toast.show('Saved', tone, action);
       }}
     >
       fire
@@ -58,6 +60,20 @@ describe('Toast', () => {
     expect(screen.getByText('Saved').parentElement).toHaveClass('text-danger');
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+  });
+
+  it('offers a link that closes the toast when followed', async () => {
+    renderWithIntl(
+      <ToastProvider>
+        <ToastDemo action={{ label: 'View cart', href: '/cart' }} />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(screen.getByRole('button', { name: 'fire' }));
+    const link = screen.getByRole('link', { name: 'View cart' });
+    expect(link).toHaveAttribute('href', '/cart');
+    await user.click(link);
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 

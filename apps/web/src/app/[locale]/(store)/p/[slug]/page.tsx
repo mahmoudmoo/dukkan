@@ -112,7 +112,11 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
             {ar ? product.descriptionAr : product.descriptionEn}
           </p>
           <StockStatus stockState={product.stockState} stockLeft={product.stockLeft} />
-          <ProductActions stockState={product.stockState} stockLeft={product.stockLeft} />
+          <ProductActions
+            productId={product.id}
+            stockState={product.stockState}
+            stockLeft={product.stockLeft}
+          />
         </div>
       </section>
       <section aria-labelledby="similar-products" className="flex flex-col gap-3.5">
