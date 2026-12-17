@@ -22,7 +22,16 @@ const SENSITIVE_KEYS = [
   'refresh_token',
   'token',
   'tokenHash',
+  // Test-card details at checkout (orders module): never logged, never stored.
+  'cardNumber',
+  'cvc',
 ] as const;
+
+/**
+ * Card fields are also redacted one level deeper, where a logged request body puts them
+ * (`req.body.payment.cardNumber`).
+ */
+const CARD_KEYS = ['cardNumber', 'cvc'] as const;
 
 export const REDACTED = '[Redacted]';
 
@@ -35,6 +44,7 @@ export const REDACT_PATHS: string[] = [
     const dot = key.includes('-') ? '' : '.';
     return [k, `*${dot}${k}`, `*.*${dot}${k}`];
   }),
+  ...CARD_KEYS.map((key) => `*.*.*.${key}`),
 ];
 
 export const redactOptions = { paths: REDACT_PATHS, censor: REDACTED } as const;

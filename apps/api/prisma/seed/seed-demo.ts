@@ -145,6 +145,7 @@ async function createDemoOrder(
       nameAr: product.nameAr,
       nameEn: product.nameEn,
       priceEgp: product.priceEgp,
+      imageUrl: product.imageUrl,
       quantity,
     };
   });

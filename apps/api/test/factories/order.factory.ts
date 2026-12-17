@@ -10,7 +10,7 @@ import {
 import { nextSequence } from './sequence';
 
 export interface OrderLine {
-  product: Pick<Product, 'id' | 'nameAr' | 'nameEn' | 'priceEgp'>;
+  product: Pick<Product, 'id' | 'nameAr' | 'nameEn' | 'priceEgp' | 'imageUrl'>;
   quantity: number;
 }
 
@@ -46,6 +46,7 @@ export function createOrder(
           nameAr: product.nameAr,
           nameEn: product.nameEn,
           priceEgp: product.priceEgp,
+          imageUrl: product.imageUrl,
           quantity,
         })),
       },

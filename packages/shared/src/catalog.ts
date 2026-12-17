@@ -37,7 +37,7 @@ export const EmbeddingStatusSchema = z.enum(['PENDING', 'INDEXED', 'FAILED']);
 export type EmbeddingStatus = z.infer<typeof EmbeddingStatusSchema>;
 
 /** A positive whole number from a query string (`?page=2`). */
-const queryInt = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+export const queryInt = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
 
 /** `GET /categories` item. `productCount` counts active products only. */
 export const CategorySchema = z.object({
@@ -91,7 +91,7 @@ export const ProductDetailSchema = ProductSummarySchema.extend({
 export type ProductDetail = z.infer<typeof ProductDetailSchema>;
 
 /** Paging envelope shared by the public and admin product lists. */
-const pageOf = <T extends z.ZodType>(item: T) =>
+export const pageOf = <T extends z.ZodType>(item: T) =>
   z.object({
     items: z.array(item),
     page: z.number().int(),

@@ -77,6 +77,21 @@ describe('database constraints (integration)', () => {
     ).rejects.toThrow(/check constraint/i);
   });
 
+  it('store only the last four digits of a card', async () => {
+    const user = await createUser(db.prisma);
+    const category = await createCategory(db.prisma);
+    const product = await createProduct(db.prisma, category.id);
+
+    await expect(
+      createOrder(db.prisma, user.id, [{ product, quantity: 1 }], { cardLast4: '4242' }),
+    ).resolves.toMatchObject({ cardLast4: '4242' });
+    for (const cardLast4 of ['4242424242424242', '42a2', '424']) {
+      await expect(
+        createOrder(db.prisma, user.id, [{ product, quantity: 1 }], { cardLast4 }),
+      ).rejects.toThrow(/check constraint/i);
+    }
+  });
+
   it('reuse of an idempotency key by the same user is rejected', async () => {
     const user = await createUser(db.prisma);
     const category = await createCategory(db.prisma);
