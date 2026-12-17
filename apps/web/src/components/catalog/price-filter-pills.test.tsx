@@ -43,6 +43,23 @@ describe.each([
     expect(router.replace).toHaveBeenLastCalledWith('/c/sports', { scroll: false });
   });
 
+  it('keeps the other URL parameters it is given', async () => {
+    const user = userEvent.setup();
+    const keep = { q: 'gym', category: 'sports' };
+    const { rerender } = renderWithIntl(<PriceFilterPills value="any" keep={keep} />, locale);
+    await user.click(screen.getByRole('button', { name: t.u1000 }));
+    expect(router.replace).toHaveBeenLastCalledWith(
+      { pathname: '/c/sports', query: { q: 'gym', category: 'sports', price: 'u1000' } },
+      { scroll: false },
+    );
+    rerender(<PriceFilterPills value="u1000" keep={keep} />);
+    await user.click(screen.getByRole('button', { name: t.any }));
+    expect(router.replace).toHaveBeenLastCalledWith(
+      { pathname: '/c/sports', query: keep },
+      { scroll: false },
+    );
+  });
+
   it('does nothing when the current filter is clicked again', async () => {
     const user = userEvent.setup();
     renderWithIntl(<PriceFilterPills value="any" />, locale);

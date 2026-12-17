@@ -13,19 +13,20 @@ import { ProductPageSchema, type ProductPage } from '@dukkan/shared';
 import { ProductGrid } from './product-grid';
 
 export interface CategoryProductsProps {
-  category: string;
+  /** `undefined` lists every category (the search page without a query). */
+  category: string | undefined;
   maxPrice: number | undefined;
   /** Page 1, rendered on the server. */
   firstPage: ProductPage;
   categoryNames: Readonly<Record<string, string>>;
 }
 
-async function fetchPage(category: string, maxPrice: number | undefined, page: number) {
+async function fetchPage(category: string | undefined, maxPrice: number | undefined, page: number) {
   const search = productListSearch({ category, maxPrice, page, pageSize: CATEGORY_PAGE_SIZE });
   return ProductPageSchema.parse(await apiFetch<unknown>(`/products?${search}`));
 }
 
-/** The category grid: the server's first page, then "Load more" fetches the next ones here. */
+/** A catalog grid (category page, or all products): the server's first page, then "Load more" fetches the next ones here. */
 export function CategoryProducts({
   category,
   maxPrice,

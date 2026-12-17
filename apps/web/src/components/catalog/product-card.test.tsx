@@ -48,6 +48,22 @@ describe.each([
     expect(screen.queryByText(old)).not.toBeInTheDocument();
   });
 
+  it('shows a match badge on search results, with an out-of-stock label below it', () => {
+    renderWithIntl(
+      <ProductCard
+        product={productSummary({ stockState: 'out_of_stock' })}
+        categoryName="Cat"
+        matchPercent={84}
+      />,
+      locale,
+      { toasts: true },
+    );
+    expect(screen.getByTestId('match-badge')).toHaveTextContent(
+      messages.catalog.match.replace('{n}', '84'),
+    );
+    expect(screen.getByText(messages.catalog.product.outOfStock)).toHaveClass('top-11');
+  });
+
   it('marks an out-of-stock product', () => {
     renderWithIntl(
       <ProductCard product={productSummary({ stockState: 'out_of_stock' })} categoryName="Cat" />,

@@ -7,8 +7,9 @@ const repoRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 
 /**
  * Brings the disposable test database to the committed schema and the demo store, using the
- * same `migrate deploy` and idempotent seed every environment uses (apps/api). Both are safe to
- * repeat, so local reruns need no teardown.
+ * same `migrate deploy`, idempotent seed and embedding backfill every environment uses
+ * (apps/api), the backfill with the deterministic fake embeddings so search can match by
+ * meaning. All three are safe to repeat, so local reruns need no teardown.
  */
 export default function globalSetup(): void {
   const env: NodeJS.ProcessEnv = {
@@ -16,10 +17,12 @@ export default function globalSetup(): void {
     DATABASE_URL: E2E.databaseUrl,
     SEED_ADMIN_PASSWORD: E2E.adminPassword,
     SEED_SHOPPER_PASSWORD: E2E.shopperPassword,
+    NODE_ENV: 'test',
+    EMBEDDING_PROVIDER: 'fake',
   };
   delete env.DIRECT_URL;
 
-  for (const script of ['db:migrate', 'db:seed']) {
+  for (const script of ['db:migrate', 'db:seed', 'embed:backfill']) {
     try {
       execFileSync('pnpm', ['--filter', '@dukkan/api', script], {
         cwd: repoRoot,
