@@ -3,9 +3,11 @@ import {
   CategoryListSchema,
   ProductDetailSchema,
   ProductPageSchema,
+  SimilarProductsResponseSchema,
   type Category,
   type ProductDetail,
   type ProductPage,
+  type ProductSummary,
 } from '@dukkan/shared';
 
 import { productListSearch, type ProductListParams } from './query';
@@ -58,4 +60,18 @@ export async function fetchProducts(params: ProductListParams): Promise<ProductP
 export async function fetchProduct(slug: string): Promise<ProductDetail | null> {
   const body = await getJson(`/products/${encodeURIComponent(slug)}`);
   return body === null ? null : parse(ProductDetailSchema, body);
+}
+
+/**
+ * Other products close in meaning to this one (the API compares stored vectors, no AI call),
+ * or `null` when the product is no longer active.
+ */
+export async function fetchSimilarProducts(
+  slug: string,
+  limit: number,
+): Promise<ProductSummary[] | null> {
+  const body = await getJson(
+    `/products/${encodeURIComponent(slug)}/similar?limit=${String(limit)}`,
+  );
+  return body === null ? null : parse(SimilarProductsResponseSchema, body).items;
 }

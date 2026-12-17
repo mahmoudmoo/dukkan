@@ -6,13 +6,18 @@ import { QueryVectorCache } from './query-vector-cache';
 import { SearchController } from './search.controller';
 import { SearchRepository } from './search.repository';
 import { SearchService } from './search.service';
+import { SimilarProductsController } from './similar-products.controller';
+import { SimilarProductsRepository } from './similar-products.repository';
+import { SimilarProductsService } from './similar-products.service';
 
 @Module({
   imports: [AiModule],
-  controllers: [SearchController],
+  controllers: [SearchController, SimilarProductsController],
   providers: [
     SearchRepository,
     SearchService,
+    SimilarProductsRepository,
+    SimilarProductsService,
     Clock,
     {
       provide: QueryVectorCache,

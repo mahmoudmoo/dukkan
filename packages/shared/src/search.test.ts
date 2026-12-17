@@ -6,6 +6,10 @@ import {
   SEARCH_QUERY_MAX_LENGTH,
   SearchQuerySchema,
   SearchResponseSchema,
+  SIMILAR_LIMIT_DEFAULT,
+  SIMILAR_LIMIT_MAX,
+  SimilarProductsQuerySchema,
+  SimilarProductsResponseSchema,
 } from './search';
 
 describe('SearchQuerySchema', () => {
@@ -78,5 +82,32 @@ describe('SearchResponseSchema', () => {
         degraded: false,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('SimilarProductsQuerySchema', () => {
+  it('defaults the limit and coerces it from the query string', () => {
+    expect(SimilarProductsQuerySchema.parse({})).toEqual({ limit: SIMILAR_LIMIT_DEFAULT });
+    expect(SimilarProductsQuerySchema.parse({ limit: '8' })).toEqual({ limit: 8 });
+  });
+
+  it.each([
+    ['a zero limit', { limit: '0' }],
+    ['a limit over the cap', { limit: String(SIMILAR_LIMIT_MAX + 1) }],
+    ['a fractional limit', { limit: '2.5' }],
+  ])('rejects %s', (_label, input) => {
+    expect(SimilarProductsQuerySchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe('SimilarProductsResponseSchema', () => {
+  it('accepts an empty list and rejects an unknown basis', () => {
+    expect(SimilarProductsResponseSchema.parse({ items: [], basis: 'category' })).toEqual({
+      items: [],
+      basis: 'category',
+    });
+    expect(SimilarProductsResponseSchema.safeParse({ items: [], basis: 'words' }).success).toBe(
+      false,
+    );
   });
 });

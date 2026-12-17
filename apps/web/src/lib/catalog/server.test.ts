@@ -5,7 +5,13 @@ import { categories, productDetail, productPage, productSummary } from '@/test/f
 import { TEST_API_URL } from '@/test/msw/handlers';
 import { server } from '@/test/msw/server';
 
-import { CatalogUnavailableError, fetchCategories, fetchProduct, fetchProducts } from './server';
+import {
+  CatalogUnavailableError,
+  fetchCategories,
+  fetchProduct,
+  fetchProducts,
+  fetchSimilarProducts,
+} from './server';
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_API_URL', TEST_API_URL);
@@ -43,6 +49,21 @@ describe('catalog server reads', () => {
     );
     await expect(fetchProduct('sport-buds-pro')).resolves.toMatchObject({ slug: 'sport-buds-pro' });
     await expect(fetchProduct('gone')).resolves.toBeNull();
+  });
+
+  it('reads the similar products of a slug, and null for a 404', async () => {
+    let seen = '';
+    server.use(
+      http.get(`${TEST_API_URL}/products/:slug/similar`, ({ params, request }) => {
+        seen = new URL(request.url).search;
+        return params.slug === 'yoga-mat'
+          ? HttpResponse.json({ items: [productSummary()], basis: 'meaning' })
+          : HttpResponse.json({ error: { code: 'NOT_FOUND' } }, { status: 404 });
+      }),
+    );
+    await expect(fetchSimilarProducts('yoga-mat', 4)).resolves.toEqual([productSummary()]);
+    expect(seen).toBe('?limit=4');
+    await expect(fetchSimilarProducts('gone', 4)).resolves.toBeNull();
   });
 
   it('fails loudly on an API error or an unexpected body', async () => {

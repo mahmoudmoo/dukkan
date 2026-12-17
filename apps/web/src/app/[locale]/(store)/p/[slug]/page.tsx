@@ -119,14 +119,9 @@ export default async function ProductPage({ params }: Readonly<ProductPageProps>
           />
         </div>
       </section>
-      <section aria-labelledby="similar-products" className="flex flex-col gap-3.5">
-        <h2 id="similar-products" className="font-display text-2xl font-black">
-          {t('similar')}
-        </h2>
-        <Suspense fallback={<SimilarProductsSkeleton />}>
-          <SimilarProducts product={product} locale={locale} />
-        </Suspense>
-      </section>
+      <Suspense fallback={<SimilarProductsSkeleton title={t('similar')} />}>
+        <SimilarProducts product={product} locale={locale} />
+      </Suspense>
     </>
   );
 }
