@@ -163,6 +163,11 @@ describe.each([
         name: fill(t.markDeliveredLabel, { number: 'DK-1041' }),
       }),
     ).toHaveTextContent(t.markDelivered);
+    // Speech users say what they see: each action's name starts with its visible words.
+    expect(fill(t.markShippedLabel, { number: 'DK-1042' }).startsWith(t.markShipped)).toBe(true);
+    expect(fill(t.markDeliveredLabel, { number: 'DK-1041' }).startsWith(t.markDelivered)).toBe(
+      true,
+    );
 
     for (const final of ['DK-1040', 'DK-1039']) {
       expect(within(rowOf(final)).queryByRole('button', { name: /DK-/u })).toHaveAttribute(
