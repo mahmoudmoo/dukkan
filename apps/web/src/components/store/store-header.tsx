@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { Link } from '@/i18n/navigation';
+import { useCart } from '@/lib/cart/use-cart';
 
 import { AccountMenu } from './account-menu';
 import { BrandMark } from './brand-mark';
@@ -20,19 +21,16 @@ export const CATEGORY_KEYS = ['electronics', 'sports', 'fashion', 'home'] as con
 const focusOnIndigo =
   'focus-visible:ring-2 focus-visible:ring-accent-yellow focus-visible:outline-none';
 
-interface StoreHeaderProps {
-  /** Items in the cart; 0 until the cart exists (DUK-11). */
-  cartCount?: number;
-}
-
 /**
  * The storefront frame's top (prototype `s-home-*`): yellow promo strip, then the sticky indigo
  * header (logo, search, my orders, account, language, cart) and the category bar. Everything
  * wraps with flexbox, so at 375 px the logo, the search box and the actions each take a row.
+ * The cart badge shows the live item count (0 while the cart loads).
  */
-export function StoreHeader({ cartCount = 0 }: StoreHeaderProps) {
+export function StoreHeader() {
   const t = useTranslations('store');
   const common = useTranslations('common');
+  const cartCount = useCart().data?.itemCount ?? 0;
 
   return (
     <>

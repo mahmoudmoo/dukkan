@@ -17,16 +17,20 @@ export class ApiRequestError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
+  /** Extra request headers, e.g. the cart's CSRF header. */
+  headers?: Record<string, string>;
 }
 
-async function send(path: string, { method = 'GET', body }: RequestOptions): Promise<Response> {
+async function send(
+  path: string,
+  { method = 'GET', body, headers = {} }: RequestOptions,
+): Promise<Response> {
   return fetch(new URL(`${API_PREFIX}${path}`, globalThis.location.origin), {
     method,
     // Same-origin only: the browser attaches the HttpOnly session cookies, scripts never see them.
     credentials: 'same-origin',
-    ...(body === undefined
-      ? {}
-      : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
 

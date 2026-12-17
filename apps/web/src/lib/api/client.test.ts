@@ -28,6 +28,20 @@ describe('apiFetch', () => {
     expect(contentType).toBe('application/json');
   });
 
+  it('sends extra headers, with or without a body', async () => {
+    const seen: (string | null)[] = [];
+    server.use(
+      http.all(url('/thing'), ({ request }) => {
+        seen.push(request.headers.get('x-requested-with'));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const headers = { 'X-Requested-With': 'dukkan' };
+    await apiFetch('/thing', { method: 'DELETE', headers });
+    await apiFetch('/thing', { method: 'POST', headers, body: { a: 1 } });
+    expect(seen).toEqual(['dukkan', 'dukkan']);
+  });
+
   it('throws an ApiRequestError carrying the status and the API error code', async () => {
     server.use(
       http.get(url('/thing'), () =>

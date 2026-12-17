@@ -20,6 +20,7 @@ const notFound = vi.fn(() => {
   throw new Error('NEXT_NOT_FOUND');
 });
 vi.mock('next/navigation', () => ({ notFound: () => notFound() }));
+vi.mock('@/i18n/navigation', async () => (await import('@/test/navigation')).navigation());
 
 const render = async (locale: string) =>
   renderToStaticMarkup(

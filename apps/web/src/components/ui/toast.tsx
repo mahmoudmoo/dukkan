@@ -12,18 +12,26 @@ import {
   type ReactNode,
 } from 'react';
 
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
 type ToastTone = 'success' | 'error';
+
+/** A link shown beside the message, e.g. "View cart". */
+export interface ToastAction {
+  label: string;
+  href: string;
+}
 
 interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastAction | undefined;
 }
 
 interface ToastApi {
-  show: (message: string, tone?: ToastTone) => void;
+  show: (message: string, tone?: ToastTone, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -58,6 +66,17 @@ function ToastView({ toast, onDismiss }: { toast: ToastItem; onDismiss: (id: num
       )}
     >
       <span>{toast.message}</span>
+      {toast.action ? (
+        <Link
+          href={toast.action.href}
+          onClick={() => {
+            onDismiss(toast.id);
+          }}
+          className="text-indigo focus-visible:ring-ring rounded-sm font-extrabold underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {toast.action.label}
+        </Link>
+      ) : null}
       <button
         type="button"
         aria-label={t('close')}
@@ -80,8 +99,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((current) => current.filter((toast) => toast.id !== id));
   }, []);
 
-  const show = useCallback((message: string, tone: ToastTone = 'success') => {
-    setToasts((current) => [...current, { id: nextId++, message, tone }]);
+  const show = useCallback((message: string, tone: ToastTone = 'success', action?: ToastAction) => {
+    setToasts((current) => [...current, { id: nextId++, message, tone, action }]);
   }, []);
 
   const api = useMemo(() => ({ show }), [show]);

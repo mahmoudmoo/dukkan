@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { AddToCartButton } from '@/components/cart/add-to-cart-button';
 import { Link } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import type { ProductSummary } from '@dukkan/shared';
@@ -23,13 +23,12 @@ export const CARD_IMAGE_SIZES = '(min-width: 1240px) 290px, (min-width: 640px) 4
 /**
  * A product in a grid (home, category, later search). The name is the one link; it stretches
  * over the whole card, so the photo opens the product too without a second tab stop. The "+"
- * button sits above that link; it adds to the cart from DUK-11, until then it only explains.
+ * button sits above that link and adds one unit to the cart.
  */
 export function ProductCard({ product, categoryName, eager = false }: Readonly<ProductCardProps>) {
   const t = useTranslations('catalog');
   const locale = useLocale() as Locale;
   const name = locale === 'ar' ? product.nameAr : product.nameEn;
-  const hintId = `add-hint-${product.id}`;
 
   return (
     <article className="relative flex h-full flex-col overflow-hidden rounded-[22px] bg-white shadow-[0_1px_0_#eae5f5,0_6px_20px_rgba(36,18,95,0.07)]">
@@ -63,19 +62,11 @@ export function ProductCard({ product, categoryName, eager = false }: Readonly<P
         </h3>
         <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
           <PriceTag priceEgp={product.priceEgp} compareAtPriceEgp={product.compareAtPriceEgp} />
-          <button
-            type="button"
-            aria-disabled="true"
-            aria-label={t('addToCart')}
-            aria-describedby={hintId}
-            title={t('addToCartSoon')}
-            className="bg-indigo focus-visible:ring-ring relative z-10 flex size-[46px] flex-none cursor-not-allowed items-center justify-center rounded-[14px] text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-          >
-            <Plus className="size-5" strokeWidth={2.6} aria-hidden="true" />
-          </button>
-          <span id={hintId} hidden>
-            {t('addToCartSoon')}
-          </span>
+          <AddToCartButton
+            productId={product.id}
+            name={name}
+            soldOut={product.stockState === 'out_of_stock'}
+          />
         </div>
       </div>
     </article>

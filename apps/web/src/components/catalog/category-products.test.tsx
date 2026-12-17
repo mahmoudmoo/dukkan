@@ -38,6 +38,7 @@ describe.each([
     renderWithIntl(
       <CategoryProducts category="sports" maxPrice={999} firstPage={first} categoryNames={{}} />,
       locale,
+      { toasts: true },
     );
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: t.loadMore }));
@@ -67,6 +68,7 @@ describe.each([
         categoryNames={{}}
       />,
       locale,
+      { toasts: true },
     );
     await user.click(screen.getByRole('button', { name: t.loadMore }));
     expect(await screen.findByRole('alert')).toHaveTextContent(t.loadMoreError);
@@ -88,6 +90,7 @@ describe.each([
         categoryNames={{}}
       />,
       locale,
+      { toasts: true },
     );
     expect(screen.getByText(text)).toBeInTheDocument();
   });

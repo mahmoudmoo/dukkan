@@ -40,6 +40,14 @@ export class CategoryPage extends BasePage {
     });
   }
 
+  /** The "+" on a product's card, which adds one unit to the cart. */
+  addButton(name: string): Locator {
+    return this.page.getByRole('button', {
+      name: message(this.lang, 'cart.addOne').replace('{name}', name),
+      exact: true,
+    });
+  }
+
   async filterByPrice(filter: PriceFilter): Promise<void> {
     await this.pricePill(filter).click();
     await expect(this.pricePill(filter)).toHaveAttribute('aria-pressed', 'true');
@@ -63,6 +71,22 @@ export class ProductPage extends BasePage {
     return this.page.getByRole('link', {
       name: message(this.lang, 'catalog.product.back').replace('{category}', categoryName),
     });
+  }
+
+  /** Raises the quantity with the stepper `times` times, then adds it to the cart. */
+  async addToCart(quantity: number): Promise<void> {
+    const more = this.page.getByRole('button', {
+      name: message(this.lang, 'catalog.product.increase'),
+    });
+    for (let step = 1; step < quantity; step += 1) await more.click();
+    await expect(
+      this.page
+        .getByRole('group', { name: message(this.lang, 'catalog.product.quantity') })
+        .locator('output'),
+    ).toHaveText(String(quantity));
+    await this.page
+      .getByRole('button', { name: message(this.lang, 'catalog.addToCart'), exact: true })
+      .click();
   }
 
   get similar(): Locator {
