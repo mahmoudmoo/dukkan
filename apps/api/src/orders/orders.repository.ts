@@ -40,7 +40,7 @@ const ORDER_SELECT = {
   items: { select: ORDER_ITEM_SELECT, orderBy: { nameEn: 'asc' } },
 } as const;
 
-const ORDER_SUMMARY_SELECT = {
+export const ORDER_SUMMARY_SELECT = {
   id: true,
   number: true,
   status: true,
@@ -257,6 +257,11 @@ export class OrdersRepository {
   /** The order only if it belongs to `userId`, so nobody can read another shopper's order. */
   findForUser(userId: string, id: string): Promise<OrderRecord | null> {
     return this.prisma.order.findFirst({ where: { id, userId }, select: ORDER_SELECT });
+  }
+
+  /** Any order by id, with its lines and shipping details (admin). */
+  findById(id: string): Promise<OrderRecord | null> {
+    return this.prisma.order.findUnique({ where: { id }, select: ORDER_SELECT });
   }
 
   /** Every order (admin), newest first, optionally of one status. */

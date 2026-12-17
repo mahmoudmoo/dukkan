@@ -8,7 +8,7 @@ import { message } from '../src/support/messages';
 
 /**
  * Admin catalog journey. It adds a product to the shared database, so it runs in the
- * `catalog-admin-*` projects, after every storefront journey (which count the seeded products),
+ * `admin-writes-*` projects, after every storefront journey (which count the seeded products),
  * and it leaves the product inactive, where no shopper page shows it.
  */
 test('create with a photo → indexed and searchable; new price on the store; hidden when off', async ({

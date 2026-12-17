@@ -6,8 +6,6 @@ import { messagesFor, type TestLocale } from '@/test/server-intl';
 
 import SignInPage, { generateMetadata as signInMetadata } from './(store)/sign-in/page';
 import SignUpPage, { generateMetadata as signUpMetadata } from './(store)/sign-up/page';
-import AdminOrdersPage, { generateMetadata as ordersMetadata } from './admin/orders/page';
-import AdminOverviewPage, { generateMetadata as overviewMetadata } from './admin/page';
 
 import type { ReactElement } from 'react';
 
@@ -86,30 +84,12 @@ describe.each(LOCALES)('sign-in and sign-up pages (%s)', (locale) => {
   });
 });
 
-describe.each(LOCALES)('admin placeholder pages (%s)', (locale) => {
-  const t = messagesFor(locale).admin;
-
-  it.each([
-    ['overview', AdminOverviewPage, overviewMetadata, t.overview],
-    ['orders', AdminOrdersPage, ordersMetadata, t.orders],
-  ] as const)('renders %s with its title', async (_section, Page, metadata, copy) => {
-    show(await Page({ params: params(locale) }), locale);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(copy.title);
-    expect(screen.getByText(copy.comingSoon)).toBeInTheDocument();
-    await expect(metadata({ params: params(locale) })).resolves.toEqual({
-      title: copy.metaTitle,
-    });
-  });
-});
-
 describe('pages with an unknown locale', () => {
   const searchParams = Promise.resolve({});
 
   it.each([
     ['sign-in', () => SignInPage({ params: params('fr'), searchParams })],
     ['sign-up', () => SignUpPage({ params: params('fr'), searchParams })],
-    ['admin overview', () => AdminOverviewPage({ params: params('fr') })],
-    ['admin orders', () => AdminOrdersPage({ params: params('fr') })],
   ])('%s answers 404', async (_name, page) => {
     await expect(page()).rejects.toThrow('NEXT_NOT_FOUND');
   });
@@ -117,8 +97,6 @@ describe('pages with an unknown locale', () => {
   it.each([
     ['sign-in', () => signInMetadata({ params: params('fr'), searchParams })],
     ['sign-up', () => signUpMetadata({ params: params('fr'), searchParams })],
-    ['admin overview', () => overviewMetadata({ params: params('fr') })],
-    ['admin orders', () => ordersMetadata({ params: params('fr') })],
   ])('%s has no metadata', async (_name, metadata) => {
     await expect(metadata()).resolves.toEqual({});
   });

@@ -202,3 +202,10 @@ export {
   type AssistantReply,
   type PendingAssistantAction,
 } from './assistant';
+export {
+  ADMIN_LOW_STOCK_THRESHOLD,
+  AdminOverviewSchema,
+  RECENT_ORDERS_COUNT,
+  STORE_TIME_ZONE,
+  type AdminOverview,
+} from './admin';

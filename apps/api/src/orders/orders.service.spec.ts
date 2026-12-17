@@ -11,6 +11,7 @@ function setup() {
   const repository = {
     listForUser: jest.fn().mockResolvedValue({ items: [summaryRecord()], total: 11 }),
     findForUser: jest.fn().mockResolvedValue(orderRecord()),
+    findById: jest.fn().mockResolvedValue(orderRecord()),
     listAll: jest.fn().mockResolvedValue({ items: [summaryRecord()], total: 1 }),
     findStatus: jest.fn().mockResolvedValue('NEW'),
     moveStatus: jest.fn().mockResolvedValue(summaryRecord({ status: 'SHIPPED' })),
@@ -44,6 +45,21 @@ describe('OrdersService (unit)', () => {
 
     repository.findForUser.mockResolvedValue(null);
     await expect(errorOf(service.getMine('u2', 'o1'))).resolves.toMatchObject({
+      status: 404,
+      body: { code: ErrorCode.ORDER_NOT_FOUND },
+    });
+  });
+
+  it("returns any shopper's order to an admin, with lines and address, and 404s an unknown one", async () => {
+    const { service, repository } = setup();
+    await expect(service.getAny('o1')).resolves.toMatchObject({
+      number: 'DK-1001',
+      shipping: { fullName: 'Mahmoud Ahmed' },
+    });
+    expect(repository.findById).toHaveBeenCalledWith('o1');
+
+    repository.findById.mockResolvedValue(null);
+    await expect(errorOf(service.getAny('nope'))).resolves.toMatchObject({
       status: 404,
       body: { code: ErrorCode.ORDER_NOT_FOUND },
     });

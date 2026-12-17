@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 import { message } from '../support/messages';
 import { BasePage } from './base-page';
 
-/** `/[locale]/admin`: the admin shell (sidebar) around the overview placeholder. */
+/** `/[locale]/admin`: the admin shell (sidebar) around the overview. */
 export class AdminPage extends BasePage {
   protected override readonly path = '/admin';
 

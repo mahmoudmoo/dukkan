@@ -9,10 +9,11 @@ const isCi = Boolean(process.env.CI);
 /** Language-independent API contract specs, run once by the `api` project. */
 const API_SPECS = /(health|\.api)\.spec\.ts$/;
 /**
- * Journeys that add products to the shared database. They run after every other browser
- * journey, because those count the seeded products (search totals, category pages).
+ * Admin journeys that write to the shared database. They run after every other browser journey:
+ * the storefront counts the seeded products (search totals, category pages), and the overview
+ * lists only the newest orders, which the storefront's own checkouts would push out.
  */
-const CATALOG_ADMIN_SPECS = /admin-products\.spec\.ts$/;
+const ADMIN_WRITE_SPECS = /admin-(products|orders)\.spec\.ts$/;
 
 const LANGUAGE_LOCALES = [
   { lang: 'ar', locale: 'ar-EG' },
@@ -24,7 +25,7 @@ const browserProjects: Project<Options>[] = Object.entries(VIEWPORTS).flatMap(
   ([viewportName, viewport]) =>
     LANGUAGE_LOCALES.map(({ lang, locale }) => ({
       name: `${viewportName}-${lang}`,
-      testIgnore: [API_SPECS, CATALOG_ADMIN_SPECS],
+      testIgnore: [API_SPECS, ADMIN_WRITE_SPECS],
       use: {
         ...(viewportName === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome']),
         // Pixel 7 keeps touch and the mobile user agent; the size is the 375 px the design targets.
@@ -58,10 +59,10 @@ export default defineConfig<Options>({
     // Language-independent API contract checks run once, not per language and viewport.
     { name: 'api', testMatch: API_SPECS },
     ...browserProjects,
-    // Admin catalog journeys add products, so they start once every storefront journey is done.
+    // Admin journeys add products and orders, so they start once every storefront journey is done.
     ...browserProjects.map(({ name = '', use }): Project<Options> => ({
-      name: `catalog-admin-${name}`,
-      testMatch: CATALOG_ADMIN_SPECS,
+      name: `admin-writes-${name}`,
+      testMatch: ADMIN_WRITE_SPECS,
       dependencies: browserProjects.map((project) => project.name ?? ''),
       ...(use ? { use } : {}),
     })),

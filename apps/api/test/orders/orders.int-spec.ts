@@ -469,6 +469,24 @@ describe('Checkout and orders (integration)', () => {
       expect(await stockOf(mat.id)).toBe(5);
     });
 
+    it("reads any shopper's order with its lines and address, for admins only", async () => {
+      const { mat, order } = await placedOrder(2);
+      const admin = cookieOf(await createAdmin(db.prisma));
+
+      const detail = OrderDetailSchema.parse(
+        (await get(`/admin/orders/${order.id}`, admin).expect(200)).body,
+      );
+      expect(detail.shipping.addressLine).toBe(order.address);
+      expect(detail.items).toEqual([
+        expect.objectContaining({ productId: mat.id, quantity: 2, lineTotalEgp: mat.priceEgp * 2 }),
+      ]);
+
+      const missing = await get('/admin/orders/zzzzzzzzzzzzzzzzzzzzzzzz', admin).expect(404);
+      expect(errorOf(missing).code).toBe(ErrorCode.ORDER_NOT_FOUND);
+      await get(`/admin/orders/${order.id}`, cookieOf(await createUser(db.prisma))).expect(403);
+      await request(server()).get(`/admin/orders/${order.id}`).expect(401);
+    });
+
     it('404s an unknown order, 400s a bad status, 403s customers', async () => {
       const { order } = await placedOrder();
       const admin = cookieOf(await createAdmin(db.prisma));
