@@ -34,7 +34,7 @@ env:
   # Production URLs. Repository variables (Settings → Secrets and variables → Actions → Variables)
   # override the defaults when Vercel gives a project another domain (docs/deploy.md).
   API_URL: ${{ vars.API_URL || 'https://dukkan-api.vercel.app' }}
-  WEB_URL: ${{ vars.WEB_URL || 'https://dukkan-web.vercel.app' }}
+  WEB_URL: ${{ vars.WEB_URL || 'https://dukkan-web-three.vercel.app' }}
   # The commit CI tested — never "whatever main is now".
   DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
@@ -55,7 +55,7 @@ jobs:
     # Required reviewers / wait timers can be added on this environment (docs/deploy.md).
     environment:
       name: production
-      url: ${{ vars.WEB_URL || 'https://dukkan-web.vercel.app' }}
+      url: ${{ vars.WEB_URL || 'https://dukkan-web-three.vercel.app' }}
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
     steps:

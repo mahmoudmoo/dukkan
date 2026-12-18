@@ -1,5 +1,5 @@
 /** Production origin, used when `NEXT_PUBLIC_SITE_URL` is unset. */
-export const DEFAULT_SITE_URL = 'https://dukkan-web.vercel.app';
+export const DEFAULT_SITE_URL = 'https://dukkan-web-three.vercel.app';
 
 /**
  * The public origin of the web app, used for canonical/`hreflang` URLs, Open Graph and the sitemap.
