@@ -16,12 +16,12 @@ answers with real products from the catalog, then asks before it adds anything. 
 transaction with stock, idempotency and a test card. Admins manage products (search re-indexes them
 on save) and orders. Everything works in Arabic (right to left) and English.
 
-|                |                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| **Store**      | [العربية](https://dukkan-web.vercel.app/ar) · [English](https://dukkan-web.vercel.app/en)        |
-| **API health** | [dukkan-api.vercel.app/health](https://dukkan-api.vercel.app/health) (shows the deployed commit) |
-| **Try it**     | Sign up with any email and pay with the test card below                                          |
-| **Test card**  | `4242 4242 4242 4242` is approved, `4000 0000 0000 0002` is declined; any future date and CVC    |
+|                |                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------- |
+| **Store**      | [العربية](https://dukkan-web-three.vercel.app/ar) · [English](https://dukkan-web-three.vercel.app/en) |
+| **API health** | [dukkan-api.vercel.app/health](https://dukkan-api.vercel.app/health) (shows the deployed commit)      |
+| **Try it**     | Sign up with any email and pay with the test card below                                               |
+| **Test card**  | `4242 4242 4242 4242` is approved, `4000 0000 0000 0002` is declined; any future date and CVC         |
 
 The seeded demo accounts are `shopper@dukkan.test` and `admin@dukkan.test`. Locally their passwords
 are the public placeholders in [`.env.example`](.env.example); on the live demo the owner sets them.

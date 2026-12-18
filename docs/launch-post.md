@@ -5,7 +5,7 @@ posted, and nothing has been changed on GitHub or LinkedIn.
 
 ## LinkedIn post (English)
 
-1,105 characters with the hashtags (LinkedIn allows 3,000; the first line is the hook that shows
+1,099 characters with the hashtags (LinkedIn allows 3,000; the first line is the hook that shows
 before "see more").
 
 ```text
@@ -19,7 +19,7 @@ Dukkan (دكّان) is a bilingual store (Arabic RTL + English) with semantic se
 
 NestJS, Next.js, Prisma, Postgres, Gemini, Playwright, GitHub Actions to Vercel, with 2,000+ tests and no real AI call in CI.
 
-Try it: https://dukkan-web.vercel.app/en
+Try it: https://dukkan-web-three.vercel.app/en
 Code: https://github.com/mahmoudmoo/dukkan
 
 #SemanticSearch #AI #NestJS #NextJS #pgvector
@@ -35,7 +35,7 @@ Code: https://github.com/mahmoudmoo/dukkan
 • مساعد تسوق بيقترح منتجات حقيقية، ومبيضيفش حاجة للسلة غير لما تدوس "أيوه"
 • دفع زي الحقيقي: مخزون مبيقلش عن صفر، وضغطة مرتين = طلب واحد، وكارت تجريبي بدل فلوس حقيقية
 
-جربه: https://dukkan-web.vercel.app/ar
+جربه: https://dukkan-web-three.vercel.app/ar
 الكود: https://github.com/mahmoudmoo/dukkan
 
 #AI #NestJS #NextJS #pgvector
@@ -61,7 +61,7 @@ A recording of the live site with the real Gemini model is even better once `GEM
 - [ ] Review and edit the post, then publish it; paste the post link into Linear DUK-23.
 - [ ] GitHub repo settings: description "Bilingual (Arabic/English) store with semantic search and an
       AI shopping assistant (NestJS, Next.js, pgvector, Gemini)", website
-      `https://dukkan-web.vercel.app`, topics `semantic-search`, `pgvector`, `ai-agent`,
+      `https://dukkan-web-three.vercel.app`, topics `semantic-search`, `pgvector`, `ai-agent`,
       `function-calling`, `gemini`, `nestjs`, `nextjs`, `ecommerce`, `arabic`, `typescript`.
 - [ ] Pin the repository on your GitHub profile next to Mawid and DocuBot.
 - [ ] LinkedIn: add Dukkan under Projects and Featured, with the live link.
