@@ -45,8 +45,9 @@ Code: https://github.com/mahmoudmoo/dukkan
 
 1. `docs/media/demo.gif`: search "حاجة للجيم", the assistant proposes, confirm, checkout (best
    attachment; LinkedIn shows a GIF as an image, so a short MP4 of the same run also works).
-2. `docs/screenshots/search-desktop-en.png` and `docs/screenshots/assistant-desktop-ar.png`.
-3. `docs/screenshots/admin-desktop-en.png`: the admin overview.
+2. `docs/screenshots/assistant-desktop-en.png` and `docs/screenshots/assistant-desktop-ar.png`: the
+   assistant over the search results.
+3. `docs/screenshots/checkout-mobile-en.png`: checkout on a phone.
 
 A recording of the live site with the real Gemini model is even better once `GEMINI_API_KEY` is set.
 

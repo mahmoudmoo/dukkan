@@ -35,14 +35,14 @@ The admin overview has a "Reset demo data" button that puts the catalog and orde
 [Docs media](.github/workflows/docs-media.yml) workflow (`apps/e2e/media`). The assistant in the
 recording is the scripted test model, so the run is the same every time.</sub>
 
-|                     | العربية                                                                                        | English                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Semantic search** | <img src="docs/screenshots/search-desktop-ar.png" alt="نتائج البحث عن حاجة للجيم" width="400"> | <img src="docs/screenshots/search-desktop-en.png" alt="Search results for something for the gym" width="400"> |
-| **Assistant**       | <img src="docs/screenshots/assistant-desktop-ar.png" alt="المساعد يقترح منتجًا" width="400">    | <img src="docs/screenshots/assistant-desktop-en.png" alt="The assistant proposing a product" width="400">     |
-| **Phone (375 px)**  | <img src="docs/screenshots/home-mobile-ar.png" alt="الرئيسية على الموبايل" width="200">        | <img src="docs/screenshots/checkout-mobile-en.png" alt="Checkout on a phone" width="200">                     |
+|                    | العربية                                                                                     | English                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Home**           | <img src="docs/screenshots/home-desktop-ar.png" alt="الصفحة الرئيسية" width="400">          | <img src="docs/screenshots/home-desktop-en.png" alt="The home page" width="400">                          |
+| **Assistant**      | <img src="docs/screenshots/assistant-desktop-ar.png" alt="المساعد يقترح منتجًا" width="400"> | <img src="docs/screenshots/assistant-desktop-en.png" alt="The assistant proposing a product" width="400"> |
+| **Phone (375 px)** | <img src="docs/screenshots/home-mobile-ar.png" alt="الرئيسية على الموبايل" width="200">     | <img src="docs/screenshots/checkout-mobile-en.png" alt="Checkout on a phone" width="200">                 |
 
-More in [docs/screenshots](docs/screenshots): home, search, product, assistant, cart and checkout in
-both languages at desktop and phone size, and the admin overview.
+More in [docs/screenshots](docs/screenshots): home, assistant, cart and checkout in Arabic and English,
+at desktop and phone size.
 
 ## Features
 
