@@ -37,6 +37,21 @@ const browserProjects: Project<Options>[] = Object.entries(VIEWPORTS).flatMap(
 );
 
 /**
+ * README media (apps/e2e/media, the docs-media workflow): screenshots at both viewports in both
+ * languages and one recording of the demo journey. Opt-in with `MEDIA=1`, so the e2e job never
+ * runs them.
+ */
+const mediaProjects: Project<Options>[] =
+  process.env.MEDIA === '1'
+    ? browserProjects.map(({ name = '', use }): Project<Options> => ({
+        name: `media-${name}`,
+        testDir: './media',
+        testMatch: /\.media\.ts$/,
+        ...(use ? { use } : {}),
+      }))
+    : [];
+
+/**
  * Real stack, fake AI: the built API (`apps/api/dist`) and web app (`next start`) run against
  * the migrated + seeded disposable Postgres. AI_PROVIDER, EMBEDDING_PROVIDER and BLOB_PROVIDER
  * are forced to `fake` here and checked by `pnpm check:no-real-ai`. Build first
@@ -66,6 +81,7 @@ export default defineConfig<Options>({
       dependencies: browserProjects.map((project) => project.name ?? ''),
       ...(use ? { use } : {}),
     })),
+    ...mediaProjects,
   ],
   webServer: [
     {

@@ -27,6 +27,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "i18n:check": "pnpm --filter @dukkan/web i18n:check",
+    "quickstart": "node scripts/quick-start.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

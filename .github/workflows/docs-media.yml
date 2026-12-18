@@ -1,0 +1,90 @@
+# README media (DUK-23): screenshots of the real app in Arabic and English at desktop and phone size,
+# and the demo recording as a GIF, captured from production builds on a seeded Postgres with the
+# scripted test model (apps/e2e/media). Uploaded as the `docs-media` artifact; a maintainer copies
+# the files into docs/screenshots and docs/media. Never deploys or writes anywhere else.
+name: Docs media
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['apps/e2e/media/**', '.github/workflows/docs-media.yml']
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  AI_PROVIDER: fake
+  # A GitHub-rendered README shows images up to this size; the issue asks for a GIF under 5 MB.
+  GIF_MAX_BYTES: '5000000'
+
+jobs:
+  capture:
+    name: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Same image and address as the e2e job and `db-test` in docker-compose.yml.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: dukkan
+          POSTGRES_PASSWORD: dukkan
+          POSTGRES_DB: dukkan_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U dukkan -d dukkan_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: docs-media
+      - name: Install Playwright Chromium
+        run: pnpm --filter @dukkan/e2e exec playwright install --with-deps chromium
+      - name: Build the API and shared package
+        run: pnpm turbo run build --filter=@dukkan/api...
+      # Starts the same stack as the e2e job (playwright.config.ts) and runs only the media projects.
+      - name: Capture screenshots and the demo recording
+        working-directory: apps/e2e
+        env:
+          MEDIA: '1'
+        run: pnpm exec playwright test --project 'media-*' --workers 1 --retries 0
+      # GitHub's Ubuntu image ships no ffmpeg.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Make the GIF
+        working-directory: apps/e2e/media-out
+        run: |
+          ffmpeg -loglevel error -y -i demo.webm \
+            -vf "fps=8,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer:bayer_scale=4" \
+            demo.gif
+          size=$(stat -c %s demo.gif)
+          seconds=$(ffprobe -v error -show_entries format=duration -of csv=p=0 demo.webm)
+          echo "demo.gif: ${size} bytes, ${seconds} s" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls screenshots | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt "$GIF_MAX_BYTES" ]; then
+            echo "::error::demo.gif is ${size} bytes, over ${GIF_MAX_BYTES}"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-media
+          path: |
+            apps/e2e/media-out/screenshots
+            apps/e2e/media-out/demo.gif
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the Playwright report when a capture failed
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-media-report
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 7
