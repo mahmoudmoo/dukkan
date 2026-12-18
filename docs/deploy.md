@@ -3,11 +3,11 @@
 Implements [Engineering Standards §9](ENGINEERING.md). Merging to `main` deploys everything; nothing
 reaches production any other way.
 
-| What          | Where                                                                                     | Live URL                                                                                                        |
-| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| API (NestJS)  | Vercel project `dukkan-api`, root `apps/api` (one function)                               | https://dukkan-api.vercel.app — [`/health`](https://dukkan-api.vercel.app/health)                               |
-| Web (Next.js) | Vercel project `dukkan-web`, root `apps/web`                                              | https://dukkan-web.vercel.app ([ar](https://dukkan-web.vercel.app/ar) · [en](https://dukkan-web.vercel.app/en)) |
-| Database      | Neon project `dukkan`, region Frankfurt (`fra1` functions next to it), `vector` extension | —                                                                                                               |
+| What          | Where                                                                                     | Live URL                                                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| API (NestJS)  | Vercel project `dukkan-api`, root `apps/api` (one function)                               | https://dukkan-api.vercel.app — [`/health`](https://dukkan-api.vercel.app/health)                                                 |
+| Web (Next.js) | Vercel project `dukkan-web`, root `apps/web`                                              | https://dukkan-web-three.vercel.app ([ar](https://dukkan-web-three.vercel.app/ar) · [en](https://dukkan-web-three.vercel.app/en)) |
+| Database      | Neon project `dukkan`, region Frankfurt (`fra1` functions next to it), `vector` extension | —                                                                                                                                 |
 
 If Vercel gives a project another domain (the name was taken), set the repository **variables**
 `API_URL` and `WEB_URL` (Settings → Secrets and variables → Actions → Variables) and update this table,
@@ -94,7 +94,7 @@ local default.
 | `NODE_ENV`                                       | `production`                                                                                                                                                 |
 | `LOG_LEVEL`                                      | `info`                                                                                                                                                       |
 | `DATABASE_URL`                                   | **Secret.** Neon **pooled** connection string. The app never uses the direct URL.                                                                            |
-| `CORS_ORIGINS`                                   | `https://dukkan-web.vercel.app` (the web origin). Exact origins only.                                                                                        |
+| `CORS_ORIGINS`                                   | `https://dukkan-web-three.vercel.app` (the web origin). Exact origins only.                                                                                  |
 | `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before a retryable 503 `SERVICE_BUSY`.                                        |
 | `APP_VERSION`                                    | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`).                                                                   |
 | `JWT_ACCESS_SECRET`                              | **Secret.** Signs session tokens. Generate with `openssl rand -base64 48`; at least 32 characters.                                                           |
@@ -116,7 +116,7 @@ trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL`          | `https://dukkan-api.vercel.app` — destination of the `/api/*` proxy, baked in at build time. A plain variable, never _Sensitive_ (sensitive values are not available to `vercel build`). |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Optional. The same Google OAuth client id as the API's `GOOGLE_CLIENT_ID`; shows the Google button on the sign-in pages. Unset: email and password only.                                 |
-| `NEXT_PUBLIC_SITE_URL`         | Optional, leave unset unless the domain differs from `https://dukkan-web.vercel.app`.                                                                                                    |
+| `NEXT_PUBLIC_SITE_URL`         | Optional, leave unset unless the domain differs from `https://dukkan-web-three.vercel.app` (Vercel gave this name because `dukkan-web.vercel.app` was taken).                            |
 
 ### GitHub — repository secrets
 
