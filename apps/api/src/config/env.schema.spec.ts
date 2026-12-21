@@ -70,6 +70,27 @@ describe('validateEnv', () => {
     }
   });
 
+  it('takes the Upstash REST URL and token only together, and only an https URL', () => {
+    const upstash = {
+      UPSTASH_REDIS_REST_URL: 'https://example.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'token',
+    };
+    expect(validateEnv({ ...validEnv, ...upstash })).toMatchObject(upstash);
+    expect(() =>
+      validateEnv({ ...validEnv, UPSTASH_REDIS_REST_URL: upstash.UPSTASH_REDIS_REST_URL }),
+    ).toThrow('UPSTASH_REDIS_REST_TOKEN');
+    expect(() =>
+      validateEnv({ ...validEnv, UPSTASH_REDIS_REST_TOKEN: upstash.UPSTASH_REDIS_REST_TOKEN }),
+    ).toThrow('UPSTASH_REDIS_REST_URL');
+    expect(() =>
+      validateEnv({
+        ...validEnv,
+        ...upstash,
+        UPSTASH_REDIS_REST_URL: 'redis://example.upstash.io',
+      }),
+    ).toThrow('UPSTASH_REDIS_REST_URL');
+  });
+
   it('strips the spaces Google shows inside a Gmail app password', () => {
     const env = validateEnv({
       ...validEnv,

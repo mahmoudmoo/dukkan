@@ -201,6 +201,28 @@ idempotent bulk statement, runs even if another fails, and logs counts only:
 
 A failed step makes the run answer 500, so it shows as failed in the Vercel dashboard.
 
+## Catalog cache
+
+`GET /categories`, `GET /products` and `GET /products/:slug` are cached twice:
+
+1. **Vercel's CDN** keeps each response for 60 seconds (`Cache-Control: s-maxage=60`).
+2. **Redis at Upstash**, behind it, for the requests the CDN passes on (`src/cache/`). This is
+   cache-aside: `CatalogCache.remember` reads Redis; on a miss it loads from Postgres and stores
+   the answer for next time.
+
+All answers live in one Redis hash, `dukkan:catalog:v1`, one field per answer (`categories`,
+`product:<slug>`, or `products:` and every query value in a fixed order). The TTL is on the whole
+hash and set only once (`EXPIRE … NX`), so the cache is rebuilt at least every 5 minutes. Anything
+that changes what the storefront shows empties it with one `DEL`: an admin creating or saving a
+product, a checkout (stock went down), a cancelled order (stock went back) and the demo reset.
+A 404 and product pages past 10 are never cached.
+
+The cache can only make reads faster, never break them: each Redis call has an 800 ms timeout and
+no retries, and any error is logged and the answer comes from Postgres. Without
+`UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` there is no cache at all. Upstash is
+reached over HTTPS (its REST API), which suits serverless functions better than a long-lived TCP
+connection. Bump `CATALOG_CACHE_VERSION` when the shape of a cached answer changes.
+
 ## Rate limits
 
 Counters live in Postgres (`RateLimit`, `PostgresThrottlerStorage`), so every serverless instance

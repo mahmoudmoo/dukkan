@@ -162,6 +162,12 @@ export const EnvSchema = z
           .max(4),
       )
       .optional(),
+    // Upstash Redis (console.upstash.com → the database → REST API). With both set, the public
+    // catalog is cached there; without them every read goes to the database.
+    UPSTASH_REDIS_REST_URL: z
+      .url({ protocol: /^https$/, error: 'must be the https REST URL' })
+      .optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().trim().min(1).optional(),
     // Safety cap on assistant messages across all shoppers per day (each one costs model calls).
     // Past it the assistant answers 503 ASSISTANT_UNAVAILABLE and the store keeps working.
     ASSISTANT_DAILY_CAP: z.coerce.number().int().min(1).max(1_000_000).default(200),
@@ -170,6 +176,21 @@ export const EnvSchema = z
     CRON_SECRET: z.string().trim().min(32, { error: 'must be at least 32 characters' }).optional(),
   })
   .superRefine((env, ctx) => {
+    // Half a Redis config is a typo, not a choice: fail the deploy instead of silently not caching.
+    if (
+      (env.UPSTASH_REDIS_REST_URL === undefined) !==
+      (env.UPSTASH_REDIS_REST_TOKEN === undefined)
+    ) {
+      const missing =
+        env.UPSTASH_REDIS_REST_URL === undefined
+          ? 'UPSTASH_REDIS_REST_URL'
+          : 'UPSTASH_REDIS_REST_TOKEN';
+      ctx.addIssue({
+        code: 'custom',
+        path: [missing],
+        message: 'must be set together with the other UPSTASH_REDIS_REST_* setting',
+      });
+    }
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
       ctx.addIssue({
         code: 'custom',

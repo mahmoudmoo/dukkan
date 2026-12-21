@@ -7,6 +7,7 @@ import {
 
 import { ErrorCode, type ProductCreateInput } from '@dukkan/shared';
 
+import { type CatalogCache } from '../cache/catalog-cache';
 import { AdminProductsService } from './admin-products.service';
 import {
   type AdminProductRecord,
@@ -64,8 +65,13 @@ function makeService(overrides: Partial<Record<keyof CatalogRepository, jest.Moc
     productChanged: jest.fn().mockResolvedValue(undefined),
     reindexStale: jest.fn().mockResolvedValue(3),
   };
-  const service = new AdminProductsService(repository as unknown as CatalogRepository, indexer);
-  return { service, repository, indexer };
+  const cache = { invalidate: jest.fn().mockResolvedValue(undefined) };
+  const service = new AdminProductsService(
+    repository as unknown as CatalogRepository,
+    indexer,
+    cache as unknown as CatalogCache,
+  );
+  return { service, repository, indexer, cache };
 }
 
 async function errorOf(promise: Promise<unknown>): Promise<HttpException> {
@@ -138,9 +144,10 @@ describe('AdminProductsService.get', () => {
 
 describe('AdminProductsService.create', () => {
   it('saves with a slug from the English name and searchText, then notifies the indexer', async () => {
-    const { service, repository, indexer } = makeService();
+    const { service, repository, indexer, cache } = makeService();
 
     const product = await service.create(input);
+    expect(cache.invalidate).toHaveBeenCalledTimes(1);
 
     expect(repository.findCategoryIdByKey).toHaveBeenCalledWith('electronics');
     expect(repository.slugsStartingWith).toHaveBeenCalledWith('wireless-earbuds');
@@ -237,9 +244,10 @@ describe('AdminProductsService.create', () => {
 
 describe('AdminProductsService.update', () => {
   it('writes only the sent fields plus the rebuilt searchText, then notifies the indexer', async () => {
-    const { service, repository, indexer } = makeService();
+    const { service, repository, indexer, cache } = makeService();
 
     await service.update('p1', { stock: 0, nameEn: 'Earbuds Pro', compareAtPriceEgp: undefined });
+    expect(cache.invalidate).toHaveBeenCalledTimes(1);
 
     expect(repository.updateProduct).toHaveBeenCalledWith('p1', {
       stock: 0,
@@ -305,10 +313,13 @@ describe('AdminProductsService.update', () => {
   });
 
   it('answers 404 when the product disappears before the write', async () => {
-    const { service, indexer } = makeService({ updateProduct: jest.fn().mockResolvedValue(null) });
+    const { service, indexer, cache } = makeService({
+      updateProduct: jest.fn().mockResolvedValue(null),
+    });
 
     await expect(service.update('p1', { stock: 1 })).rejects.toBeInstanceOf(NotFoundException);
     expect(indexer.productChanged).not.toHaveBeenCalled();
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('answers 400 for an unknown category', async () => {
