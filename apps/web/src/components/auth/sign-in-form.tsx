@@ -86,6 +86,12 @@ export function SignInForm({ next }: SignInFormProps) {
             {...register('password')}
           />
         </FormField>
+        <Link
+          href="/forgot-password"
+          className="text-primary -mt-1.5 self-start text-[13px] font-semibold underline-offset-2 hover:underline"
+        >
+          {t('signIn.forgotPassword')}
+        </Link>
         {failure ? <AuthAlert>{t(`errors.${apiErrorKey(failure)}`)}</AuthAlert> : null}
         <AuthSubmit loading={signIn.isPending}>
           {signIn.isPending ? t('signIn.submitting') : t('signIn.submit')}

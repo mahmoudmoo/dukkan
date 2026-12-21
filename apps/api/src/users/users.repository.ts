@@ -74,6 +74,11 @@ export class UsersRepository {
     }
   }
 
+  /** Replaces the password hash (forgot password). The caller has already proven who the user is. */
+  async setPasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.prisma.user.update({ where: { id }, data: { passwordHash } });
+  }
+
   /**
    * Makes the user an `ADMIN`. Only `AuthService` calls this, and only for an email listed in
    * `ADMIN_EMAILS` that has just proven it owns the account.

@@ -6,6 +6,8 @@ import {
   LoginSchema,
   MeSchema,
   PASSWORD_MAX_LENGTH,
+  PasswordResetConfirmSchema,
+  PasswordResetRequestSchema,
   PasswordSchema,
   SessionSchema,
   SignupSchema,
@@ -86,5 +88,37 @@ describe('MeSchema / SessionSchema', () => {
 
     expect(SessionSchema.parse({ user })).toEqual({ user });
     expect(MeSchema.safeParse({ ...user, role: 'OWNER' }).success).toBe(false);
+  });
+});
+
+describe('PasswordResetRequestSchema', () => {
+  it('normalizes the email and needs a known locale', () => {
+    expect(PasswordResetRequestSchema.parse({ email: ' Mona@Dukkan.TEST ', locale: 'ar' })).toEqual(
+      { email: 'mona@dukkan.test', locale: 'ar' },
+    );
+    expect(PasswordResetRequestSchema.safeParse({ email: 'a@b.co', locale: 'fr' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('PasswordResetConfirmSchema', () => {
+  const token = 'a'.repeat(43);
+
+  it('accepts a base64url token and a policy-compliant password', () => {
+    expect(PasswordResetConfirmSchema.parse({ token, password: 'new-password' })).toEqual({
+      token,
+      password: 'new-password',
+    });
+  });
+
+  it.each(['short', 'a'.repeat(129), `${'a'.repeat(40)}/+=`])('rejects the token %s', (bad) => {
+    const result = PasswordResetConfirmSchema.safeParse({ token: bad, password: 'new-password' });
+    expect(result.error?.issues[0]?.message).toBe('resetTokenInvalid');
+  });
+
+  it('holds the new password to the signup policy', () => {
+    const result = PasswordResetConfirmSchema.safeParse({ token, password: 'short' });
+    expect(result.error?.issues[0]?.message).toBe('passwordTooShort');
   });
 });

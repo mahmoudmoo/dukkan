@@ -142,7 +142,8 @@
       "submit": "دخول",
       "submitting": "بيسجّل دخول…",
       "noAccount": "معندكش حساب؟",
-      "createAccount": "اعمل حساب جديد"
+      "createAccount": "اعمل حساب جديد",
+      "forgotPassword": "نسيت كلمة السر؟"
     },
     "signUp": {
       "metaTitle": "حساب جديد",
@@ -158,6 +159,34 @@
       "submitting": "بنعمل حسابك…",
       "haveAccount": "عندك حساب؟",
       "signIn": "سجّل دخول"
+    },
+    "forgot": {
+      "metaTitle": "نسيت كلمة السر",
+      "title": "نسيت كلمة السر؟",
+      "subtitle": "اكتب إيميلك وهنبعتلك رابط تختار بيه كلمة سر جديدة.",
+      "email": "الإيميل",
+      "emailPlaceholder": "name@example.com",
+      "submit": "ابعت الرابط",
+      "submitting": "بنبعت…",
+      "sentTitle": "شوف إيميلك",
+      "sent": "لو {email} عليه حساب في دكّان، رابط اختيار كلمة سر جديدة في الطريق. الرابط شغال مرة واحدة ولمدة 30 دقيقة.",
+      "backToSignIn": "ارجع للدخول"
+    },
+    "reset": {
+      "metaTitle": "كلمة سر جديدة",
+      "title": "اختار كلمة سر جديدة",
+      "subtitle": "وبعدها سجّل دخول بيها على كل أجهزتك.",
+      "password": "كلمة السر الجديدة",
+      "passwordHint": "8 حروف على الأقل.",
+      "confirm": "اكتبها تاني",
+      "submit": "احفظ كلمة السر",
+      "submitting": "بنحفظ…",
+      "doneTitle": "كلمة السر اتغيرت",
+      "done": "خرجنا من حسابك على كل الأجهزة. سجّل دخول بكلمة السر الجديدة.",
+      "signIn": "سجّل دخول",
+      "missingTitle": "الرابط ده ناقص",
+      "missing": "افتح الرابط من الإيميل تاني، أو اطلب رابط جديد.",
+      "requestNew": "اطلب رابط جديد"
     },
     "google": {
       "signingIn": "بيسجّل دخول بحساب Google…",
@@ -178,6 +207,9 @@
       "GOOGLE_TOKEN_INVALID": "الدخول بحساب Google مكملش. جرّب تاني.",
       "GOOGLE_EMAIL_UNVERIFIED": "إيميل Google بتاعك مش متأكَّد منه، فمينفعش يتستخدم هنا.",
       "GOOGLE_SIGN_IN_DISABLED": "الدخول بحساب Google مقفول في الموقع ده. استخدم الإيميل.",
+      "resetTokenInvalid": "الرابط ده ناقص. افتحه تاني من الإيميل.",
+      "passwordsDoNotMatch": "كلمتين السر مش زي بعض.",
+      "RESET_TOKEN_INVALID": "الرابط ده خلص وقته أو اتستخدم قبل كده. اطلب رابط جديد.",
       "generic": "حصلت مشكلة. جرّب تاني."
     },
     "guard": {

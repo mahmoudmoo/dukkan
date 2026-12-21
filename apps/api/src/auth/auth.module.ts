@@ -8,6 +8,7 @@ import { PostgresThrottlerStorage } from '../common/throttler/postgres-throttler
 import { RateLimitModule } from '../common/throttler/rate-limit.module';
 import { RateLimitRepository } from '../common/throttler/rate-limit.repository';
 import { AppConfigService } from '../config/app-config.service';
+import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 import { AuthCookies } from './auth-cookies';
 import { AuthIdentityRepository } from './auth-identity.repository';
@@ -18,6 +19,8 @@ import { GoogleAuthService } from './google-auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { PasswordHasher } from './password-hasher';
+import { PasswordResetRepository } from './password-reset.repository';
+import { PasswordResetService } from './password-reset.service';
 import { RefreshTokenRepository } from './refresh-token.repository';
 import { TokenService } from './token.service';
 
@@ -27,6 +30,7 @@ const ONE_MINUTE_MS = 60_000;
   imports: [
     UsersModule,
     CartModule,
+    MailModule,
     ThrottlerModule.forRootAsync({
       imports: [RateLimitModule],
       inject: [AppConfigService, RateLimitRepository],
@@ -45,6 +49,8 @@ const ONE_MINUTE_MS = 60_000;
     GoogleAuthService,
     googleTokenVerifierProvider,
     PasswordHasher,
+    PasswordResetRepository,
+    PasswordResetService,
     TokenService,
     RefreshTokenRepository,
     // Order matters: CSRF origin check → authentication → authorization.

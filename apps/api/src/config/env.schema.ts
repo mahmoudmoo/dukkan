@@ -132,6 +132,19 @@ export const EnvSchema = z
     // and integration test scripts its own fake (Standards §7). `gemini` in production, `fake`
     // elsewhere by default.
     AI_PROVIDER: z.enum(['gemini', 'fake']).optional(),
+    // Gmail account that sends forgot-password emails, and an app password made for it (Google
+    // account → Security → App passwords). Both optional so a deploy without them still boots:
+    // reset requests then answer as usual but no email goes out (logged as a warning).
+    SMTP_USER: z.email({ error: 'must be the Gmail address that sends the emails' }).optional(),
+    SMTP_APP_PASSWORD: z
+      .string()
+      // Google shows app passwords in groups of four ("abcd efgh ijkl mnop").
+      .transform((value) => value.replace(/\s+/g, ''))
+      .pipe(z.string().min(1))
+      .optional(),
+    // The storefront's public origin, for links in emails (forgot password). Defaults to the
+    // first CORS origin, which is the storefront.
+    WEB_APP_URL: z.url({ protocol: /^https?$/ }).optional(),
     // Safety cap on assistant messages across all shoppers per day (each one costs model calls).
     // Past it the assistant answers 503 ASSISTANT_UNAVAILABLE and the store keeps working.
     ASSISTANT_DAILY_CAP: z.coerce.number().int().min(1).max(1_000_000).default(200),
@@ -204,6 +217,10 @@ export const EnvSchema = z
       BLOB_PROVIDER: BLOB_PROVIDER ?? (env.NODE_ENV === 'production' ? 'vercel' : 'fake'),
       EMBEDDING_PROVIDER: EMBEDDING_PROVIDER ?? (env.NODE_ENV === 'production' ? 'gemini' : 'fake'),
       AI_PROVIDER: AI_PROVIDER ?? (env.NODE_ENV === 'production' ? 'gemini' : 'fake'),
+      WEB_APP_URL: (env.WEB_APP_URL ?? env.CORS_ORIGINS[0] ?? 'http://localhost:3000').replace(
+        /\/+$/,
+        '',
+      ),
       TRUST_PROXY: VERCEL === '1',
       // Undefined locally: /health then falls back to the package version.
       APP_VERSION: APP_VERSION ?? VERCEL_GIT_COMMIT_SHA,
