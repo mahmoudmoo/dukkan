@@ -21,6 +21,6 @@
     "@types/node": "^22",
     "axe-core": "~4.14.1",
     "eslint": "^10",
-    "typescript": "~5.9.3"
+    "typescript": "~6.0.3"
   }
 }
