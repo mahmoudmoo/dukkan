@@ -144,12 +144,13 @@ jobs:
 
       # One real message through the deployed assistant: a model id Google no longer serves, a
       # rejected key or a missing GEMINI_API_KEY answers 503 here instead of on the live store.
+      # It comes from the storefront's origin, as a browser's would, or the CSRF check answers 403.
       - name: Smoke-test the assistant
         run: |
           status=$(curl --silent --show-error --output /tmp/assistant.json --write-out '%{http_code}' \
             --retry 3 --retry-delay 6 --retry-all-errors --max-time 40 \
             -X POST "$API_URL/assistant/messages" \
-            -H 'content-type: application/json' -H 'x-requested-with: dukkan' \
+            -H 'content-type: application/json' -H 'x-requested-with: dukkan' -H "origin: $WEB_URL" \
             --data '{"text":"Hi, what do you sell?","locale":"en"}')
           if [ "$status" != 200 ] || ! jq -e '.reply.text | length > 0' /tmp/assistant.json >/dev/null; then
             echo "::error::POST /assistant/messages answered HTTP $status without a reply"
