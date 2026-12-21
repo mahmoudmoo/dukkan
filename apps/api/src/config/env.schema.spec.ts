@@ -33,7 +33,30 @@ describe('validateEnv', () => {
       EMBEDDING_PROVIDER: 'gemini',
       AI_PROVIDER: 'gemini',
       ASSISTANT_DAILY_CAP: 200,
+      WEB_APP_URL: 'http://localhost:3000',
     });
+  });
+
+  it('links emails to WEB_APP_URL, else the first CORS origin, without a trailing slash', () => {
+    expect(validateEnv({ ...validEnv, WEB_APP_URL: 'https://shop.example/' }).WEB_APP_URL).toBe(
+      'https://shop.example',
+    );
+    expect(validateEnv({ ...validEnv, CORS_ORIGINS: 'https://a.example' }).WEB_APP_URL).toBe(
+      'https://a.example',
+    );
+    expect(() => validateEnv({ ...validEnv, WEB_APP_URL: 'javascript:alert(1)' })).toThrow(
+      'WEB_APP_URL',
+    );
+  });
+
+  it('strips the spaces Google shows inside a Gmail app password', () => {
+    const env = validateEnv({
+      ...validEnv,
+      SMTP_USER: 'owner@gmail.com',
+      SMTP_APP_PASSWORD: 'abcd efgh ijkl mnop',
+    });
+    expect(env.SMTP_APP_PASSWORD).toBe('abcdefghijklmnop');
+    expect(() => validateEnv({ ...validEnv, SMTP_USER: 'not-an-email' })).toThrow('SMTP_USER');
   });
 
   it('applies defaults for optional variables', () => {

@@ -92,23 +92,26 @@ local default.
 
 ### Vercel — `dukkan-api` (Production; mark secrets _Sensitive_)
 
-| Variable                                         | Value / notes                                                                                                                                                |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NODE_ENV`                                       | `production`                                                                                                                                                 |
-| `LOG_LEVEL`                                      | `info`                                                                                                                                                       |
-| `DATABASE_URL`                                   | **Secret.** Neon **pooled** connection string. The app never uses the direct URL.                                                                            |
-| `CORS_ORIGINS`                                   | `https://dukkan-web-three.vercel.app` (the web origin). Exact origins only.                                                                                  |
-| `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before a retryable 503 `SERVICE_BUSY`.                                        |
-| `APP_VERSION`                                    | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`).                                                                   |
-| `JWT_ACCESS_SECRET`                              | **Secret.** Signs session tokens. Generate with `openssl rand -base64 48`; at least 32 characters.                                                           |
-| `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses.  |
-| `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                            |
-| `BLOB_READ_WRITE_TOKEN`                          | **Secret**, optional. Token of a Vercel Blob store (Storage → Blob). Unset: admin image uploads answer 503.                                                  |
-| `GEMINI_API_KEY`                                 | **Secret**, optional. Google AI Studio key for `gemini-embedding-001` and the assistant. Unset: products stay `FAILED` and the assistant answers 503.        |
-| `EMBEDDING_PROVIDER` / `AI_PROVIDER`             | Not set: production always uses `gemini` (`fake` is refused there).                                                                                          |
-| `ASSISTANT_DAILY_CAP`                            | Optional. Assistant messages per 24 hours for the whole shop (default 200); past it the assistant answers 503.                                               |
-| `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                          |
-| `CRON_SECRET`                                    | **Secret.** Generate with `openssl rand -base64 48`. Vercel Cron sends it to `/internal/cron/daily`. Unset: the endpoint answers 503 and nothing is cleaned. |
+| Variable                                         | Value / notes                                                                                                                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                                       | `production`                                                                                                                                                                               |
+| `LOG_LEVEL`                                      | `info`                                                                                                                                                                                     |
+| `DATABASE_URL`                                   | **Secret.** Neon **pooled** connection string. The app never uses the direct URL.                                                                                                          |
+| `CORS_ORIGINS`                                   | `https://dukkan-web-three.vercel.app` (the web origin). Exact origins only.                                                                                                                |
+| `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before a retryable 503 `SERVICE_BUSY`.                                                                      |
+| `APP_VERSION`                                    | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`).                                                                                                 |
+| `JWT_ACCESS_SECRET`                              | **Secret.** Signs session tokens. Generate with `openssl rand -base64 48`; at least 32 characters.                                                                                         |
+| `ADMIN_EMAILS`                                   | Comma-separated emails that become `ADMIN` when they sign in, e.g. `admin@dukkan.test`. Not a secret, but keep it private: sign-up refuses these addresses.                                |
+| `GOOGLE_CLIENT_ID`                               | Optional. OAuth **web** client id (`….apps.googleusercontent.com`). Unset: Google sign-in answers 503, email sign-in still works.                                                          |
+| `BLOB_READ_WRITE_TOKEN`                          | **Secret**, optional. Token of a Vercel Blob store (Storage → Blob). Unset: admin image uploads answer 503.                                                                                |
+| `GEMINI_API_KEY`                                 | **Secret**, optional. Google AI Studio key for `gemini-embedding-001` and the assistant. Unset: products stay `FAILED` and the assistant answers 503.                                      |
+| `EMBEDDING_PROVIDER` / `AI_PROVIDER`             | Not set: production always uses `gemini` (`fake` is refused there).                                                                                                                        |
+| `ASSISTANT_DAILY_CAP`                            | Optional. Assistant messages per 24 hours for the whole shop (default 200); past it the assistant answers 503.                                                                             |
+| `JWT_ACCESS_SECRET_PREVIOUS`                     | Only during a rotation (see below).                                                                                                                                                        |
+| `CRON_SECRET`                                    | **Secret.** Generate with `openssl rand -base64 48`. Vercel Cron sends it to `/internal/cron/daily`. Unset: the endpoint answers 503 and nothing is cleaned.                               |
+| `SMTP_USER`                                      | Optional. The Gmail address that sends forgot-password emails.                                                                                                                             |
+| `SMTP_APP_PASSWORD`                              | **Secret**, optional. A Gmail app password for `SMTP_USER` (Google account → Security → 2-Step Verification → App passwords). Unset: reset requests answer as usual but no email goes out. |
+| `WEB_APP_URL`                                    | Optional. The storefront origin used in emailed links. Defaults to the first `CORS_ORIGINS` entry.                                                                                         |
 
 `VERCEL=1` is set by Vercel and makes the API
 trust `X-Forwarded-For`. `API_PORT` is ignored on Vercel.

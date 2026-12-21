@@ -89,6 +89,15 @@ export class RefreshTokenRepository {
     });
     return count;
   }
+
+  /** Revokes every live token of the user: a new password signs every device out. */
+  async revokeAllForUser(userId: string): Promise<number> {
+    const { count } = await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    return count;
+  }
 }
 
 class LostRotationRaceError extends Error {}

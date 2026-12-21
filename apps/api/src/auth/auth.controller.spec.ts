@@ -7,12 +7,14 @@ import { AuthController } from './auth.controller';
 import { IS_PUBLIC_KEY } from './decorators/public.decorator';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
+import { PasswordResetConfirmDto, PasswordResetRequestDto } from './dto/password-reset.dto';
 import { SignupDto } from './dto/signup.dto';
 
 import type { AppConfigService } from '../config/app-config.service';
 import type { AuthCookies } from './auth-cookies';
 import type { AuthResult, AuthService } from './auth.service';
 import type { GoogleAuthService } from './google-auth.service';
+import type { PasswordResetService } from './password-reset.service';
 import type { Request, Response } from 'express';
 
 const user = {
@@ -40,12 +42,17 @@ function setup(cookieJar: Record<string, unknown> = {}) {
   };
   const googleAuth = { signIn: jest.fn().mockResolvedValue(result) };
   const carts = { mergeGuestCart: jest.fn().mockResolvedValue(undefined) };
+  const passwordReset = {
+    request: jest.fn().mockResolvedValue(undefined),
+    confirm: jest.fn().mockResolvedValue(undefined),
+  };
   const controller = new AuthController(
     auth as unknown as AuthService,
     cookies as unknown as AuthCookies,
     googleAuth as unknown as GoogleAuthService,
     carts,
     new CartCookies({ get: () => 'test' } as unknown as AppConfigService),
+    passwordReset as unknown as PasswordResetService,
   );
   const fakeReq: unknown = { cookies: cookieJar };
   const clearCookie = jest.fn();
@@ -56,6 +63,7 @@ function setup(cookieJar: Record<string, unknown> = {}) {
     googleAuth,
     carts,
     cookies,
+    passwordReset,
     clearCookie,
     req: fakeReq as Request,
     res: fakeRes as Response,
@@ -178,7 +186,43 @@ describe('AuthController', () => {
     expect(cookies.clear).toHaveBeenCalledWith(res);
   });
 
-  it('is public (it starts sessions) and rate limits signup, login and Google sign-in only', () => {
+  it('password-reset: hands the body to the service and answers nothing either way', async () => {
+    const { controller, passwordReset } = setup();
+    const body = Object.assign(new PasswordResetRequestDto(), {
+      email: 'youssef@dukkan.test',
+      locale: 'ar' as const,
+    });
+
+    await expect(controller.requestPasswordReset(body)).resolves.toBeUndefined();
+    expect(passwordReset.request).toHaveBeenCalledWith(body);
+  });
+
+  it("password-reset/confirm: sets the password, then clears this browser's cookies", async () => {
+    const { controller, passwordReset, cookies, res } = setup();
+    const body = Object.assign(new PasswordResetConfirmDto(), {
+      token: 'a'.repeat(43),
+      password: 'brand-new-password',
+    });
+
+    await controller.confirmPasswordReset(body, res);
+
+    expect(passwordReset.confirm).toHaveBeenCalledWith(body);
+    expect(cookies.clear).toHaveBeenCalledWith(res);
+  });
+
+  it('password-reset/confirm: keeps the cookies when the link is refused', async () => {
+    const { controller, passwordReset, cookies, res } = setup();
+    passwordReset.confirm.mockRejectedValueOnce(new Error('RESET_TOKEN_INVALID'));
+    const body = Object.assign(new PasswordResetConfirmDto(), {
+      token: 'a'.repeat(43),
+      password: 'brand-new-password',
+    });
+
+    await expect(controller.confirmPasswordReset(body, res)).rejects.toThrow();
+    expect(cookies.clear).not.toHaveBeenCalled();
+  });
+
+  it('is public (it starts sessions) and rate limits signup, login, Google sign-in and resets', () => {
     const reflector = new Reflector();
     expect(reflector.get<boolean>(IS_PUBLIC_KEY, AuthController)).toBe(true);
     const guardsOf = (name: keyof AuthController) =>
@@ -189,6 +233,8 @@ describe('AuthController', () => {
     expect(guardsOf('signup')).toEqual([ThrottlerGuard]);
     expect(guardsOf('login')).toEqual([ThrottlerGuard]);
     expect(guardsOf('googleSignIn')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('requestPasswordReset')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('confirmPasswordReset')).toEqual([ThrottlerGuard]);
     expect(guardsOf('refresh')).toBeUndefined();
     expect(guardsOf('logout')).toBeUndefined();
   });

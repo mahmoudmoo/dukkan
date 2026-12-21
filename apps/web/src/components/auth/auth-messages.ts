@@ -8,6 +8,7 @@ const API_ERRORS = [
   'GOOGLE_TOKEN_INVALID',
   'GOOGLE_EMAIL_UNVERIFIED',
   'GOOGLE_SIGN_IN_DISABLED',
+  'RESET_TOKEN_INVALID',
 ] as const;
 
 /** Message keys the shared Zod schemas use for field errors (`@dukkan/shared` auth.ts). */
@@ -18,6 +19,8 @@ const FIELD_ERRORS = [
   'passwordTooShort',
   'passwordTooLong',
   'passwordRequired',
+  'resetTokenInvalid',
+  'passwordsDoNotMatch',
 ] as const;
 
 export type AuthErrorKey = (typeof API_ERRORS)[number] | (typeof FIELD_ERRORS)[number] | 'generic';

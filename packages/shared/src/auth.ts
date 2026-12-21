@@ -73,6 +73,37 @@ export const GoogleSignInSchema = z.object({
 });
 export type GoogleSignInInput = z.infer<typeof GoogleSignInSchema>;
 
+/** Forgot-password links work this long; a new request makes the older unused links stop working. */
+export const PASSWORD_RESET_TTL_MINUTES = 30;
+/** The token is 32 random bytes in base64url (43 characters); the bounds only reject junk. */
+export const PASSWORD_RESET_TOKEN_MIN_LENGTH = 32;
+export const PASSWORD_RESET_TOKEN_MAX_LENGTH = 128;
+
+/**
+ * Body of `POST /auth/password-reset`. The answer is always 204, whether or not the email has an
+ * account (no account enumeration); `locale` picks the email's language and the link's page.
+ */
+export const PasswordResetRequestSchema = z.object({
+  email: EmailSchema,
+  locale: z.enum(['ar', 'en']),
+});
+export type PasswordResetRequestInput = z.infer<typeof PasswordResetRequestSchema>;
+
+/**
+ * Body of `POST /auth/password-reset/confirm`: the token from the emailed link and the new
+ * password, held to the signup policy.
+ */
+export const PasswordResetConfirmSchema = z.object({
+  token: z
+    .string()
+    .trim()
+    .min(PASSWORD_RESET_TOKEN_MIN_LENGTH, { error: 'resetTokenInvalid' })
+    .max(PASSWORD_RESET_TOKEN_MAX_LENGTH, { error: 'resetTokenInvalid' })
+    .regex(/^[\w-]+$/, { error: 'resetTokenInvalid' }),
+  password: PasswordSchema,
+});
+export type PasswordResetConfirmInput = z.infer<typeof PasswordResetConfirmSchema>;
+
 /** `GET /me`: the signed-in user. Never contains the password hash. */
 export const MeSchema = z.object({
   id: z.string().min(1),

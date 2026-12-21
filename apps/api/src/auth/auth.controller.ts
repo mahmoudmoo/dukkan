@@ -23,6 +23,8 @@ import { z } from 'zod';
 import {
   GoogleSignInSchema,
   LoginSchema,
+  PasswordResetConfirmSchema,
+  PasswordResetRequestSchema,
   type Session,
   SessionSchema,
   SignupSchema,
@@ -35,8 +37,10 @@ import { type AuthResult, AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
+import { PasswordResetConfirmDto, PasswordResetRequestDto } from './dto/password-reset.dto';
 import { SignupDto } from './dto/signup.dto';
 import { GoogleAuthService } from './google-auth.service';
+import { PasswordResetService } from './password-reset.service';
 
 import type { Request, Response } from 'express';
 
@@ -64,6 +68,7 @@ export class AuthController {
     private readonly googleAuth: GoogleAuthService,
     @Inject(CART_MERGE_SERVICE) private readonly carts: CartMergeService,
     private readonly cartCookies: CartCookies,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   @Post('signup')
@@ -117,6 +122,41 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<Session> {
     return this.signedIn(req, res, await this.googleAuth.signIn(body));
+  }
+
+  @Post('password-reset')
+  @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Email a single-use link to choose a new password',
+    description:
+      'Always 204, whether or not the email has an account (no account enumeration). The link ' +
+      'works once, for 30 minutes; a new request makes older links stop working.',
+  })
+  @ApiBody({ schema: schemaOf(PasswordResetRequestSchema) })
+  @ApiNoContentResponse()
+  async requestPasswordReset(@Body() body: PasswordResetRequestDto): Promise<void> {
+    await this.passwordReset.request(body);
+  }
+
+  @Post('password-reset/confirm')
+  @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Set a new password with the emailed link',
+    description:
+      '400 `RESET_TOKEN_INVALID` for an unknown, used or expired link. Success signs every ' +
+      'device out; the shopper then signs in with the new password.',
+  })
+  @ApiBody({ schema: schemaOf(PasswordResetConfirmSchema) })
+  @ApiNoContentResponse()
+  async confirmPasswordReset(
+    @Body() body: PasswordResetConfirmDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.passwordReset.confirm(body);
+    // This browser's session, if any, was just revoked with all the others.
+    this.cookies.clear(res);
   }
 
   @Post('refresh')

@@ -30,6 +30,8 @@ export const ErrorCode = {
   GOOGLE_EMAIL_UNVERIFIED: 'GOOGLE_EMAIL_UNVERIFIED',
   /** 503: this deployment has no Google client id configured, so Google sign-in is off. */
   GOOGLE_SIGN_IN_DISABLED: 'GOOGLE_SIGN_IN_DISABLED',
+  /** 400: the forgot-password link is unknown, already used or expired; ask for a new one. */
+  RESET_TOKEN_INVALID: 'RESET_TOKEN_INVALID',
   /** 409: no free product slug could be reserved (concurrent creates); retry the request. */
   SLUG_TAKEN: 'SLUG_TAKEN',
   /** 413: an uploaded file is larger than the endpoint accepts (2 MB for product images). */

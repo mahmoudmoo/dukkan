@@ -80,11 +80,12 @@ model User {
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
-  identities    AuthIdentity[]
-  refreshTokens RefreshToken[]
-  cart          Cart?
-  orders        Order[]
-  conversations AssistantConversation[]
+  identities          AuthIdentity[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  cart                Cart?
+  orders              Order[]
+  conversations       AssistantConversation[]
 }
 
 /// A sign-in method other than a password (Google), linked to one user.
@@ -118,6 +119,22 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+}
+
+/// A forgot-password link. Only the SHA-256 of the token is stored; the token itself travels once,
+/// in the email. Single use (`usedAt`) and short-lived (`expiresAt`); a new request deletes the
+/// user's unused ones, so only the latest link works.
+model PasswordResetToken {
+  id        String    @id @default(cuid(2))
+  tokenHash String    @unique
+  userId    String
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // ─── Catalog ────────────────────────────────────────────────────────────────────────────────

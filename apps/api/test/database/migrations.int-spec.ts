@@ -17,6 +17,7 @@ describe('migrations (integration)', () => {
       'Category',
       'Order',
       'OrderItem',
+      'PasswordResetToken',
       'PendingAssistantAction',
       'Product',
       'RateLimitBucket',

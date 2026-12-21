@@ -187,6 +187,7 @@ deployed API also needs these, set in Vercel and never committed ([docs/deploy.m
 | `DATABASE_URL`, `DIRECT_URL`                   | Neon pooled connection, and the direct one for migrations |
 | `JWT_ACCESS_SECRET`                            | Signs the 15-minute session tokens                        |
 | `GEMINI_API_KEY`                               | Embeddings and the assistant (without it: keyword search) |
+| `SMTP_USER`, `SMTP_APP_PASSWORD`               | Forgot-password emails from a Gmail account (optional)    |
 | `BLOB_READ_WRITE_TOKEN`                        | Admin photo uploads to Vercel Blob                        |
 | `CRON_SECRET`                                  | The daily cron's bearer token                             |
 | `ADMIN_EMAILS`, `GOOGLE_CLIENT_ID`             | Who is admin; Google sign-in (optional)                   |

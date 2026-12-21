@@ -142,7 +142,8 @@
       "submit": "Sign in",
       "submitting": "Signing in…",
       "noAccount": "No account?",
-      "createAccount": "Create one"
+      "createAccount": "Create one",
+      "forgotPassword": "Forgot password?"
     },
     "signUp": {
       "metaTitle": "Create an account",
@@ -158,6 +159,34 @@
       "submitting": "Creating your account…",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in"
+    },
+    "forgot": {
+      "metaTitle": "Forgot password",
+      "title": "Forgot your password?",
+      "subtitle": "Type your email and we'll send you a link to choose a new one.",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "submit": "Send the link",
+      "submitting": "Sending…",
+      "sentTitle": "Check your email",
+      "sent": "If {email} has a Dukkan account, a link to choose a new password is on its way. It works once, for 30 minutes.",
+      "backToSignIn": "Back to sign in"
+    },
+    "reset": {
+      "metaTitle": "Choose a new password",
+      "title": "Choose a new password",
+      "subtitle": "Then sign in with it on every device.",
+      "password": "New password",
+      "passwordHint": "At least 8 characters.",
+      "confirm": "Type it again",
+      "submit": "Save the password",
+      "submitting": "Saving…",
+      "doneTitle": "Your password is changed",
+      "done": "Every device was signed out. Sign in with your new password.",
+      "signIn": "Sign in",
+      "missingTitle": "This link is incomplete",
+      "missing": "Open the link from the email again, or ask for a new one.",
+      "requestNew": "Ask for a new link"
     },
     "google": {
       "signingIn": "Signing in with Google…",
@@ -178,6 +207,9 @@
       "GOOGLE_TOKEN_INVALID": "Google sign-in did not go through. Try again.",
       "GOOGLE_EMAIL_UNVERIFIED": "Your Google email is not verified, so it cannot be used here.",
       "GOOGLE_SIGN_IN_DISABLED": "Google sign-in is off on this site. Use your email instead.",
+      "resetTokenInvalid": "This link is incomplete. Open it again from the email.",
+      "passwordsDoNotMatch": "The two passwords don't match.",
+      "RESET_TOKEN_INVALID": "This link has expired or was already used. Ask for a new one.",
       "generic": "Something went wrong. Try again."
     },
     "guard": {

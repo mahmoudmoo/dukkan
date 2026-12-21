@@ -45,6 +45,14 @@ describe.each([
     expect(screen.queryByText(t.or)).not.toBeInTheDocument();
   });
 
+  it('links to the forgot-password page', () => {
+    setup();
+    expect(screen.getByRole('link', { name: t.signIn.forgotPassword })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
+  });
+
   it('shows validation errors and sends nothing for an empty form', async () => {
     const user = setup();
     let called = false;
