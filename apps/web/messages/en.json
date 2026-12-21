@@ -480,6 +480,7 @@
       "myOrders": "Open My orders",
       "rateLimited": "Too many attempts. Wait a minute and try again.",
       "network": "We could not reach the store. Try again: you won't be charged twice.",
+      "adminAccount": "Admin accounts can't place orders. Sign in with a shopper account to try buying.",
       "generic": "We could not place your order. Try again."
     }
   },

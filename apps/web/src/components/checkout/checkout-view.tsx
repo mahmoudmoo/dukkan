@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Locale } from '@/i18n/routing';
 import { signInHref } from '@/lib/auth/next-path';
+import { useMe } from '@/lib/auth/session';
 import { CART_KEY, useCart } from '@/lib/cart/use-cart';
 import { formatPrice } from '@/lib/format';
 import {
@@ -140,6 +141,7 @@ export function CheckoutView() {
   const queryClient = useQueryClient();
   const cart = useCart();
   const placeOrder = usePlaceOrder();
+  const me = useMe();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const {
     register,
@@ -193,8 +195,10 @@ export function CheckoutView() {
   }
 
   const unavailable = cart.data.items.filter((line) => !line.available);
+  // The API places orders for customer accounts only: say so before an admin fills the form.
   const shown: CheckoutProblem | null =
     problem ??
+    (me.data?.role === 'ADMIN' ? { kind: 'message', key: 'adminAccount' } : null) ??
     (unavailable.length > 0
       ? { kind: 'cart', key: 'cartChanged', productIds: unavailable.map((l) => l.productId) }
       : null);

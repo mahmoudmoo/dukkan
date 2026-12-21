@@ -13,7 +13,14 @@ export type CheckoutProblem =
   | { kind: 'signedOut' }
   | {
       kind: 'message';
-      key: 'declined' | 'cartEmpty' | 'alreadyPlaced' | 'rateLimited' | 'network' | 'generic';
+      key:
+        | 'declined'
+        | 'cartEmpty'
+        | 'alreadyPlaced'
+        | 'rateLimited'
+        | 'adminAccount'
+        | 'network'
+        | 'generic';
     };
 
 /** Maps a failed checkout by its stable error code (never by its message). */
@@ -34,6 +41,9 @@ export function checkoutProblem(error: Error): CheckoutProblem {
       return { kind: 'message', key: 'alreadyPlaced' };
     case ErrorCode.RATE_LIMITED:
       return { kind: 'message', key: 'rateLimited' };
+    // Checkout is for customer accounts only; an admin gets 403.
+    case ErrorCode.FORBIDDEN:
+      return { kind: 'message', key: 'adminAccount' };
     default:
       return { kind: 'message', key: error.status >= 500 ? 'network' : 'generic' };
   }

@@ -35,6 +35,7 @@ describe('checkoutProblem', () => {
     [400, 'CART_EMPTY', 'cartEmpty'],
     [422, 'IDEMPOTENCY_MISMATCH', 'alreadyPlaced'],
     [429, 'RATE_LIMITED', 'rateLimited'],
+    [403, 'FORBIDDEN', 'adminAccount'],
     [400, 'VALIDATION_ERROR', 'generic'],
     [500, 'INTERNAL_ERROR', 'network'],
     [503, 'UNKNOWN', 'network'],
