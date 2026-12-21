@@ -3,7 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { api, cartLine, cartWith } from '@/test/fixtures';
+import { adminUser, api, cartLine, cartWith } from '@/test/fixtures';
 import { server } from '@/test/msw/server';
 import { router } from '@/test/navigation';
 import { renderWithIntl } from '@/test/render';
@@ -250,8 +250,17 @@ describe.each([
     );
   });
 
+  it('tells an admin up front that orders need a shopper account', async () => {
+    serveCart(cartWith([buds]));
+    server.use(http.get(api('/me'), () => HttpResponse.json(adminUser)));
+    renderWithIntl(<CheckoutView />, locale);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.adminAccount);
+  });
+
   it.each([
     ['RATE_LIMITED', 429, 'rateLimited'],
+    ['FORBIDDEN', 403, 'adminAccount'],
     ['CART_EMPTY', 400, 'cartEmpty'],
     ['VALIDATION_ERROR', 400, 'generic'],
   ] as const)('shows %s as its own message', async (code, status, key) => {
