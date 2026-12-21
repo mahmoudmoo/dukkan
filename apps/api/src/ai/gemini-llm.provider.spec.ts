@@ -3,6 +3,7 @@ import {
   fromGeminiResponse,
   GEMINI_CHAT_MAX_RETRIES,
   GEMINI_CHAT_MODEL,
+  GEMINI_CHAT_THINKING_HEADROOM_TOKENS,
   GeminiLlmProvider,
   toGeminiContents,
 } from './gemini-llm.provider';
@@ -54,11 +55,12 @@ function makeProvider(...responses: (Response | Error)[]) {
 }
 
 describe('GeminiLlmProvider', () => {
-  it('calls generateContent with the system prompt, tools, temperature and no thinking', async () => {
+  it('calls generateContent on gemini-3.8-flash with low thinking and room for it', async () => {
     const { provider, sent } = makeProvider();
 
     await provider.generate(REQUEST);
 
+    expect(GEMINI_CHAT_MODEL).toBe('gemini-3.8-flash');
     expect(sent[0]?.url).toBe(`${GEMINI_API_BASE}/models/${GEMINI_CHAT_MODEL}:generateContent`);
     expect(sent[0]?.body).toEqual({
       systemInstruction: { parts: [{ text: 'You are a shop assistant.' }] },
@@ -66,9 +68,8 @@ describe('GeminiLlmProvider', () => {
       tools: [{ functionDeclarations: REQUEST.tools }],
       toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
       generationConfig: {
-        temperature: 0.3,
-        maxOutputTokens: 600,
-        thinkingConfig: { thinkingBudget: 0 },
+        maxOutputTokens: 600 + GEMINI_CHAT_THINKING_HEADROOM_TOKENS,
+        thinkingConfig: { thinkingLevel: 'low' },
       },
     });
   });

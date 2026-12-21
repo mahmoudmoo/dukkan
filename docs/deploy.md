@@ -56,6 +56,9 @@ with `success` for that exact commit. A red CI on `main` produces a skipped `Dep
    answer 200, which proves the new build reaches Neon through the pooled URL.
 8. **Web.** The same three Vercel commands for `dukkan-web`, then `/ar` and `/en` must answer 200 with
    `<html lang="ar" dir="rtl">` and `<html lang="en" dir="ltr">`.
+9. **Assistant smoke test.** One `POST /assistant/messages` ("Hi, what do you sell?") must answer
+   200 with a reply. It catches a chat model Google stopped serving, a rejected key or a missing
+   `GEMINI_API_KEY` before a shopper sees "assistant unavailable". It costs one model call a deploy.
 
 To require a manual approval before each release: Settings → Environments → `production` →
 Required reviewers. The secrets below can also move into that environment so only this job can read
