@@ -62,6 +62,11 @@ export class LlmError extends Error {
   constructor(
     readonly code: LlmErrorCode,
     readonly status?: number,
+    /**
+     * The provider's own error status word (Gemini: `RESOURCE_EXHAUSTED`, `NOT_FOUND`…), kept
+     * only when it is a bare upper-case word, so no message text or input reaches a log.
+     */
+    readonly upstreamStatus?: string,
   ) {
     super(status === undefined ? code : `${code} (HTTP ${status})`);
     this.name = 'LlmError';

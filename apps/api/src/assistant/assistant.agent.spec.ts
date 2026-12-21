@@ -264,8 +264,12 @@ describe('AssistantAgent', () => {
   });
 
   it('reports the assistant unavailable when the model fails', async () => {
-    const { run } = setup([new LlmError('LLM_UPSTREAM_ERROR', 503)]);
-    await expect(run('hi')).rejects.toEqual(new AssistantUnavailableError('LLM_UPSTREAM_ERROR'));
+    const { run } = setup([new LlmError('LLM_UPSTREAM_ERROR', 503, 'UNAVAILABLE')]);
+    const failure = run('hi');
+    await expect(failure).rejects.toEqual(new AssistantUnavailableError('LLM_UPSTREAM_ERROR'));
+    await expect(failure).rejects.toMatchObject({
+      upstream: { status: 503, word: 'UNAVAILABLE' },
+    });
   });
 
   it('stops running tools once the deadline passed', async () => {

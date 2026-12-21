@@ -49,6 +49,15 @@ describe('validateEnv', () => {
     );
   });
 
+  it('takes a Gemini chat model id and refuses anything else', () => {
+    expect(
+      validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: 'gemini-3.1-flash-lite' }).GEMINI_CHAT_MODEL,
+    ).toBe('gemini-3.1-flash-lite');
+    expect(() => validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: '../evil' })).toThrow(
+      'GEMINI_CHAT_MODEL',
+    );
+  });
+
   it('strips the spaces Google shows inside a Gmail app password', () => {
     const env = validateEnv({
       ...validEnv,

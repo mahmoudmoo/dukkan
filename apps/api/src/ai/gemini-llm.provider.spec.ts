@@ -250,3 +250,55 @@ describe('fromGeminiResponse', () => {
     expect(() => fromGeminiResponse(body)).toThrow(LlmError);
   });
 });
+
+describe('GeminiLlmProvider errors and model choice', () => {
+  const googleError = (code: number, word: string, message = 'quota details') =>
+    Response.json({ error: { code, status: word, message } }, { status: code });
+
+  it("keeps Gemini's own status word, never its message", async () => {
+    const failures = Array.from({ length: GEMINI_CHAT_MAX_RETRIES + 1 }, () =>
+      googleError(429, 'RESOURCE_EXHAUSTED', 'secret prompt echo'),
+    );
+    const { provider } = makeProvider(...failures);
+
+    const failure = provider.generate(REQUEST);
+
+    await expect(failure).rejects.toMatchObject({
+      code: 'LLM_RATE_LIMITED',
+      status: 429,
+      upstreamStatus: 'RESOURCE_EXHAUSTED',
+    });
+    await expect(failure).rejects.not.toHaveProperty('message', expect.stringContaining('secret'));
+  });
+
+  it('drops a status that is not a bare word', async () => {
+    const { provider } = makeProvider(googleError(404, 'not found: gemini-x'));
+
+    await expect(provider.generate(REQUEST)).rejects.toMatchObject({
+      code: 'LLM_REJECTED',
+      status: 404,
+      upstreamStatus: undefined,
+    });
+  });
+
+  it('calls the model it was given', async () => {
+    const sent: string[] = [];
+    const provider = new GeminiLlmProvider(
+      KEY,
+      {
+        fetch: ((input: string) => {
+          sent.push(input);
+          return Promise.resolve(answer([{ text: 'ok' }]));
+        }) as unknown as typeof globalThis.fetch,
+        sleep: jest.fn(),
+        random: () => 0,
+      },
+      'gemini-3.1-flash-lite',
+    );
+
+    await provider.generate(REQUEST);
+
+    expect(provider.model).toBe('gemini-3.1-flash-lite');
+    expect(sent[0]).toBe(`${GEMINI_API_BASE}/models/gemini-3.1-flash-lite:generateContent`);
+  });
+});

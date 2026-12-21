@@ -39,6 +39,7 @@ export const embeddingProvider: Provider = {
 export interface LlmConfig {
   AI_PROVIDER: 'gemini' | 'fake';
   GEMINI_API_KEY?: string | undefined;
+  GEMINI_CHAT_MODEL?: string | undefined;
 }
 
 /**
@@ -53,5 +54,5 @@ export function createLlmProvider(
   if (config.AI_PROVIDER === 'fake') {
     return new FakeAiProvider([], demo);
   }
-  return new GeminiLlmProvider(config.GEMINI_API_KEY);
+  return new GeminiLlmProvider(config.GEMINI_API_KEY, undefined, config.GEMINI_CHAT_MODEL);
 }
