@@ -14,6 +14,7 @@ import {
   type OrderStatus,
 } from '@dukkan/shared';
 
+import { CatalogCache } from '../cache/catalog-cache';
 import { totalPagesOf } from '../catalog/product-mappers';
 import { toAdminOrderSummary, toOrderDetail, toOrderSummary } from './order-mappers';
 import { OrdersRepository } from './orders.repository';
@@ -28,7 +29,10 @@ const notFound = () =>
  */
 @Injectable()
 export class OrdersService {
-  constructor(private readonly orders: OrdersRepository) {}
+  constructor(
+    private readonly orders: OrdersRepository,
+    private readonly cache: CatalogCache,
+  ) {}
 
   async listMine(userId: string, query: OrderListQuery): Promise<OrderPage> {
     const { items, total } = await this.orders.listForUser(userId, query.page, ORDER_PAGE_SIZE);
@@ -93,6 +97,8 @@ export class OrdersService {
     if (!canMoveOrder(from, to)) throw invalid();
     const moved = await this.orders.moveStatus(id, from, to, to === 'CANCELLED');
     if (!moved) throw invalid();
+    // A cancel put units back in stock, which the storefront shows.
+    if (to === 'CANCELLED') await this.cache.invalidate();
     return toAdminOrderSummary(moved);
   }
 }

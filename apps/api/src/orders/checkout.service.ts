@@ -11,6 +11,7 @@ import {
 
 import { type CheckoutInput, type CheckoutResult, ErrorCode } from '@dukkan/shared';
 
+import { CatalogCache } from '../cache/catalog-cache';
 import { mapPrismaError } from '../database/prisma-errors';
 import { checkoutRequestHash } from './checkout-hash';
 import { toCheckoutResult } from './order-mappers';
@@ -49,6 +50,7 @@ export class CheckoutService {
   constructor(
     private readonly orders: OrdersRepository,
     @Inject(PAYMENT_PROVIDER) private readonly payments: PaymentProvider,
+    private readonly cache: CatalogCache,
   ) {}
 
   /**
@@ -65,13 +67,17 @@ export class CheckoutService {
     input: CheckoutInput,
   ): Promise<CheckoutOutcome> {
     const requestHash = checkoutRequestHash(input);
+    let outcome: CheckoutOutcome;
     try {
-      return await this.orders.runCheckout((tx) =>
+      outcome = await this.orders.runCheckout((tx) =>
         this.inTransaction(tx, userId, idempotencyKey, requestHash, input),
       );
     } catch (error) {
       throw mapPrismaError(error);
     }
+    // Stock changed, so "Only 3 left" and "Out of stock" on the storefront must be read again.
+    if (outcome.created) await this.cache.invalidate();
+    return outcome;
   }
 
   private async inTransaction(

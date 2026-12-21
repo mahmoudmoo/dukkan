@@ -5,6 +5,7 @@ import { type HttpException } from '@nestjs/common';
 import { type CheckoutInput, ErrorCode, TEST_CARDS } from '@dukkan/shared';
 
 import { orderRecord } from '../../test/fixtures/order-records';
+import { type CatalogCache } from '../cache/catalog-cache';
 import { Prisma } from '../generated/prisma/client';
 import { checkoutRequestHash } from './checkout-hash';
 import { CheckoutService } from './checkout.service';
@@ -74,8 +75,18 @@ function setup() {
       return Promise.resolve(succeeded);
     }),
   };
-  const service = new CheckoutService(repository as unknown as OrdersRepository, payments);
-  return { service, tx, payments, calls };
+  const cache = {
+    invalidate: jest.fn(() => {
+      calls.push('invalidate');
+      return Promise.resolve();
+    }),
+  };
+  const service = new CheckoutService(
+    repository as unknown as OrdersRepository,
+    payments,
+    cache as unknown as CatalogCache,
+  );
+  return { service, tx, payments, calls, cache };
 }
 
 async function errorOf(promise: Promise<unknown>) {
@@ -100,7 +111,16 @@ describe('CheckoutService (unit)', () => {
       },
     });
 
-    expect(calls).toEqual(['lock', 'reserve:pa', 'reserve:pb', 'charge', 'create', 'clear']);
+    // The catalog cache is emptied once the order is in, since stock changed.
+    expect(calls).toEqual([
+      'lock',
+      'reserve:pa',
+      'reserve:pb',
+      'charge',
+      'create',
+      'clear',
+      'invalidate',
+    ]);
     expect(tx.lockShopper).toHaveBeenCalledWith('u1');
     expect(payments.charge).toHaveBeenCalledWith({
       amountEgp: 999 + 50,
@@ -145,7 +165,7 @@ describe('CheckoutService (unit)', () => {
   });
 
   it('replays the order of a retry with the same key and body, without charging again', async () => {
-    const { service, tx, payments } = setup();
+    const { service, tx, payments, cache } = setup();
     tx.findByIdempotencyKey.mockResolvedValue(
       orderRecord({ requestHash: checkoutRequestHash(input) }),
     );
@@ -157,6 +177,7 @@ describe('CheckoutService (unit)', () => {
     expect(tx.findByIdempotencyKey).toHaveBeenCalledWith('u1', RETRY_ID);
     expect(payments.charge).not.toHaveBeenCalled();
     expect(tx.reserveStock).not.toHaveBeenCalled();
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('refuses the same key with a different body (422)', async () => {
@@ -222,7 +243,7 @@ describe('CheckoutService (unit)', () => {
   });
 
   it('writes nothing when the card is declined (402 PAYMENT_DECLINED)', async () => {
-    const { service, tx, payments } = setup();
+    const { cache, service, tx, payments } = setup();
     payments.charge.mockResolvedValue({ status: 'declined', reason: 'card_declined' });
 
     await expect(errorOf(service.checkout('u1', RETRY_ID, input))).resolves.toMatchObject({
@@ -231,6 +252,7 @@ describe('CheckoutService (unit)', () => {
     });
     expect(tx.createOrder).not.toHaveBeenCalled();
     expect(tx.clearCart).not.toHaveBeenCalled();
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
   it('turns a duplicate-key race the lock missed into 409 CONFLICT', async () => {

@@ -19,6 +19,7 @@ import {
   type ReindexResult,
 } from '@dukkan/shared';
 
+import { CatalogCache } from '../cache/catalog-cache';
 import { buildSearchText, normalizeText, slugify } from '../common/text/normalize';
 import { CatalogRepository, type ProductWrite, SlugTakenError } from './catalog.repository';
 import { PRODUCT_INDEXER, type ProductIndexer } from './product-indexer';
@@ -47,6 +48,7 @@ export class AdminProductsService {
   constructor(
     private readonly catalog: CatalogRepository,
     @Inject(PRODUCT_INDEXER) private readonly indexer: ProductIndexer,
+    private readonly cache: CatalogCache,
   ) {}
 
   /** One page of every product (inactive ones too), optionally matched by name or slug. */
@@ -107,6 +109,7 @@ export class AdminProductsService {
       const slug = firstFreeSlug(base, await this.catalog.slugsStartingWith(base));
       try {
         const created = await this.catalog.createProduct(slug, data);
+        await this.cache.invalidate();
         await this.notifyIndexer(created.id);
         return toAdminProduct(created);
       } catch (error) {
@@ -162,6 +165,7 @@ export class AdminProductsService {
     if (!updated) {
       throw this.notFound();
     }
+    await this.cache.invalidate();
     await this.notifyIndexer(updated.id);
     return toAdminProduct(updated);
   }

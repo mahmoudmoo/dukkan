@@ -3,6 +3,7 @@ import { type HttpException } from '@nestjs/common';
 import { ADMIN_ORDER_PAGE_SIZE, ErrorCode, ORDER_PAGE_SIZE } from '@dukkan/shared';
 
 import { orderRecord, summaryRecord } from '../../test/fixtures/order-records';
+import { type CatalogCache } from '../cache/catalog-cache';
 import { OrdersService } from './orders.service';
 
 import type { OrdersRepository } from './orders.repository';
@@ -16,7 +17,12 @@ function setup() {
     findStatus: jest.fn().mockResolvedValue('NEW'),
     moveStatus: jest.fn().mockResolvedValue(summaryRecord({ status: 'SHIPPED' })),
   };
-  return { service: new OrdersService(repository as unknown as OrdersRepository), repository };
+  const cache = { invalidate: jest.fn().mockResolvedValue(undefined) };
+  const service = new OrdersService(
+    repository as unknown as OrdersRepository,
+    cache as unknown as CatalogCache,
+  );
+  return { service, repository, cache };
 }
 
 async function errorOf(promise: Promise<unknown>) {
@@ -76,21 +82,23 @@ describe('OrdersService (unit)', () => {
   });
 
   it('ships a new order without restocking', async () => {
-    const { service, repository } = setup();
+    const { service, repository, cache } = setup();
 
     await expect(service.changeStatus('o1', 'SHIPPED')).resolves.toMatchObject({
       status: 'SHIPPED',
     });
     expect(repository.moveStatus).toHaveBeenCalledWith('o1', 'NEW', 'SHIPPED', false);
+    expect(cache.invalidate).not.toHaveBeenCalled();
   });
 
-  it('restocks when a new order is cancelled', async () => {
-    const { service, repository } = setup();
+  it('restocks when a new order is cancelled, and empties the catalog cache', async () => {
+    const { service, repository, cache } = setup();
     repository.moveStatus.mockResolvedValue(summaryRecord({ status: 'CANCELLED' }));
 
     await service.changeStatus('o1', 'CANCELLED');
 
     expect(repository.moveStatus).toHaveBeenCalledWith('o1', 'NEW', 'CANCELLED', true);
+    expect(cache.invalidate).toHaveBeenCalledTimes(1);
   });
 
   it('404s an unknown order', async () => {
