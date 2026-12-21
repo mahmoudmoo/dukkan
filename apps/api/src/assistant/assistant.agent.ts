@@ -19,7 +19,11 @@ export const MAX_OUTPUT_TOKENS = 600;
 
 /** The model is down, slow, refused the call or is not configured: the shopper gets a 503. */
 export class AssistantUnavailableError extends Error {
-  constructor(readonly reason: string) {
+  constructor(
+    readonly reason: string,
+    /** The model's HTTP status and its own status word, when it answered with an error. */
+    readonly upstream: { status?: number | undefined; word?: string | undefined } = {},
+  ) {
     super(`assistant unavailable: ${reason}`);
     this.name = 'AssistantUnavailableError';
   }
@@ -59,6 +63,11 @@ export class AssistantAgent {
     private readonly llm: LlmProvider,
     private readonly tools: AssistantTools,
   ) {}
+
+  /** The chat model's id, for logs. */
+  get model(): string {
+    return this.llm.model;
+  }
 
   /** @throws AssistantUnavailableError when a model call fails or the deadline passes. */
   async run(input: AgentInput): Promise<AgentOutput> {
@@ -119,7 +128,12 @@ export class AssistantAgent {
         { signal },
       );
     } catch (error) {
-      if (error instanceof LlmError) throw new AssistantUnavailableError(error.code);
+      if (error instanceof LlmError) {
+        throw new AssistantUnavailableError(error.code, {
+          status: error.status,
+          word: error.upstreamStatus,
+        });
+      }
       throw error;
     }
   }

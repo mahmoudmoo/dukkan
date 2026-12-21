@@ -11,7 +11,11 @@ export const llmProvider: Provider = {
   inject: [AppConfigService],
   useFactory: (config: AppConfigService) =>
     createLlmProvider(
-      { AI_PROVIDER: config.get('AI_PROVIDER'), GEMINI_API_KEY: config.get('GEMINI_API_KEY') },
+      {
+        AI_PROVIDER: config.get('AI_PROVIDER'),
+        GEMINI_API_KEY: config.get('GEMINI_API_KEY'),
+        GEMINI_CHAT_MODEL: config.get('GEMINI_CHAT_MODEL'),
+      },
       demoShopperTurn,
     ),
 };

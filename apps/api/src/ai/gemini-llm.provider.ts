@@ -14,6 +14,8 @@ import {
  * `gemini-2.5-flash`: the assistant must run on a current Gemini 3 Flash model.
  */
 export const GEMINI_CHAT_MODEL = 'gemini-3.8-flash';
+/** A Gemini model id, as `GEMINI_CHAT_MODEL` in the env may override the default. */
+export const GEMINI_MODEL_ID = /^gemini-[a-z0-9.-]{1,60}$/;
 /**
  * Gemini 3 Flash cannot turn thinking off, and 3.8 refuses `minimal`: `low` keeps a round fast.
  * Thinking tokens count against `maxOutputTokens`, so the limit sent to Gemini is the caller's
@@ -103,6 +105,20 @@ export function fromGeminiResponse(body: unknown): LlmTurn {
   return { text: text === '' ? undefined : text, toolCalls, raw: parts };
 }
 
+/**
+ * Gemini's error status word from an error body (`{ error: { status: "RESOURCE_EXHAUSTED" } }`),
+ * or undefined. Only a bare upper-case word is kept: the message may echo request content.
+ */
+export async function upstreamStatusOf(response: Response): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as { error?: { status?: unknown } } | null;
+    const word = body?.error?.status;
+    return typeof word === 'string' && /^[A-Z_]{1,40}$/.test(word) ? word : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function isRetryable(error: unknown): boolean {
   return (
     error instanceof LlmError &&
@@ -120,11 +136,10 @@ function isRetryable(error: unknown): boolean {
  * Gemini 3, where lower values can make the model loop.
  */
 export class GeminiLlmProvider extends LlmProvider {
-  readonly model = GEMINI_CHAT_MODEL;
-
   constructor(
     private readonly apiKey: string | undefined,
     private readonly deps: GeminiDeps = defaultDeps,
+    readonly model: string = GEMINI_CHAT_MODEL,
   ) {
     super();
   }
@@ -153,31 +168,34 @@ export class GeminiLlmProvider extends LlmProvider {
     const timeout = AbortSignal.timeout(GEMINI_CHAT_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await this.deps.fetch(
-        `${GEMINI_API_BASE}/models/${GEMINI_CHAT_MODEL}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: request.system }] },
-            contents: toGeminiContents(request.messages),
-            tools: [{ functionDeclarations: request.tools }],
-            toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
-            generationConfig: {
-              maxOutputTokens: request.maxOutputTokens + GEMINI_CHAT_THINKING_HEADROOM_TOKENS,
-              thinkingConfig: { thinkingLevel: GEMINI_CHAT_THINKING_LEVEL },
-            },
-          }),
-          signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
-        },
-      );
+      response = await this.deps.fetch(`${GEMINI_API_BASE}/models/${this.model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: request.system }] },
+          contents: toGeminiContents(request.messages),
+          tools: [{ functionDeclarations: request.tools }],
+          toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
+          generationConfig: {
+            maxOutputTokens: request.maxOutputTokens + GEMINI_CHAT_THINKING_HEADROOM_TOKENS,
+            thinkingConfig: { thinkingLevel: GEMINI_CHAT_THINKING_LEVEL },
+          },
+        }),
+        signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
+      });
     } catch {
       throw new LlmError('LLM_TIMEOUT');
     }
-    if (response.status === 429) throw new LlmError('LLM_RATE_LIMITED', 429);
-    if (response.status >= 500) throw new LlmError('LLM_UPSTREAM_ERROR', response.status);
-    // 400 (bad request), 401/403 (key invalid or not allowed): retrying would not help.
-    if (!response.ok) throw new LlmError('LLM_REJECTED', response.status);
+    if (!response.ok) {
+      const upstream = await upstreamStatusOf(response);
+      if (response.status === 429) throw new LlmError('LLM_RATE_LIMITED', 429, upstream);
+      if (response.status >= 500) {
+        throw new LlmError('LLM_UPSTREAM_ERROR', response.status, upstream);
+      }
+      // 400 (bad request), 401/403 (key invalid or not allowed), 404 (model not served to this
+      // key): retrying would not help.
+      throw new LlmError('LLM_REJECTED', response.status, upstream);
+    }
     let body: unknown;
     try {
       body = await response.json();

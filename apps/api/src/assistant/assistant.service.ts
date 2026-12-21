@@ -86,7 +86,13 @@ export class AssistantService {
       if (error instanceof AssistantUnavailableError) {
         // The reason is a short code (LLM_TIMEOUT, LLM_RATE_LIMITED…): no prompt, no shopper text.
         this.logger.warn(
-          { conversationId: conversation.id, reason: error.reason },
+          {
+            conversationId: conversation.id,
+            reason: error.reason,
+            upstreamHttp: error.upstream.status,
+            upstreamStatus: error.upstream.word,
+            model: this.agent.model,
+          },
           'assistant down',
         );
         throw assistantUnavailable();
