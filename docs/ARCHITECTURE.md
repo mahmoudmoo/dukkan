@@ -260,7 +260,7 @@ sequenceDiagram
 ## Assistant
 
 `POST /assistant/messages` runs a small tool-calling loop (`src/assistant/assistant.agent.ts`)
-around Gemini (`gemini-2.5-flash`, temperature 0.3, through `LlmProvider` so tests and local
+around Gemini (`gemini-3.8-flash` with low thinking, through `LlmProvider` so tests and local
 development use `FakeAiProvider` and never the network). The model may call three tools, at most 4
 rounds and 6 calls per message, within 20 seconds:
 

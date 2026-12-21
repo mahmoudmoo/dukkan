@@ -127,7 +127,7 @@ export const EnvSchema = z
     // Google AI Studio API key. Optional so a deploy without it still boots: products then stay
     // FAILED (embedding disabled) and keyword search keeps working until the key is set.
     GEMINI_API_KEY: z.string().trim().min(1).optional(),
-    // Which chat model answers the shopping assistant. `gemini` = gemini-2.5-flash (needs
+    // Which chat model answers the shopping assistant. `gemini` = gemini-3.8-flash (needs
     // GEMINI_API_KEY); `fake` = a rule-based stand-in for local development and E2E. Every unit
     // and integration test scripts its own fake (Standards §7). `gemini` in production, `fake`
     // elsewhere by default.

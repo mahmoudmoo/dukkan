@@ -9,7 +9,18 @@ import {
   type LlmTurn,
 } from './llm-provider';
 
-export const GEMINI_CHAT_MODEL = 'gemini-2.5-flash';
+/**
+ * Google only serves the 2.5 models to keys that used them before, so a new key gets 404 on
+ * `gemini-2.5-flash`: the assistant must run on a current Gemini 3 Flash model.
+ */
+export const GEMINI_CHAT_MODEL = 'gemini-3.8-flash';
+/**
+ * Gemini 3 Flash cannot turn thinking off, and 3.8 refuses `minimal`: `low` keeps a round fast.
+ * Thinking tokens count against `maxOutputTokens`, so the limit sent to Gemini is the caller's
+ * reply budget plus this headroom; otherwise thinking alone could use it up and cut the reply.
+ */
+export const GEMINI_CHAT_THINKING_LEVEL = 'low';
+export const GEMINI_CHAT_THINKING_HEADROOM_TOKENS = 2048;
 /** One attempt may take this long; the caller's own deadline (20 s for the assistant) wins. */
 export const GEMINI_CHAT_TIMEOUT_MS = 15_000;
 /** Retries after the first attempt, for 429, 5xx, timeouts and network errors. */
@@ -103,9 +114,10 @@ function isRetryable(error: unknown): boolean {
 
 /**
  * Gemini chat with function calling through the REST `generateContent` endpoint. The key travels
- * in a header (never the URL, which reaches logs); thinking is off so a round answers in about a
- * second; 429, 5xx and timeouts are retried with backoff and jitter until the caller's signal
- * aborts.
+ * in a header (never the URL, which reaches logs); thinking is kept low so a round answers in a
+ * second or two; 429, 5xx and timeouts are retried with backoff and jitter until the caller's
+ * signal aborts. The request's temperature is not sent: Google asks for the default (1.0) on
+ * Gemini 3, where lower values can make the model loop.
  */
 export class GeminiLlmProvider extends LlmProvider {
   readonly model = GEMINI_CHAT_MODEL;
@@ -152,9 +164,8 @@ export class GeminiLlmProvider extends LlmProvider {
             tools: [{ functionDeclarations: request.tools }],
             toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
             generationConfig: {
-              temperature: request.temperature,
-              maxOutputTokens: request.maxOutputTokens,
-              thinkingConfig: { thinkingBudget: 0 },
+              maxOutputTokens: request.maxOutputTokens + GEMINI_CHAT_THINKING_HEADROOM_TOKENS,
+              thinkingConfig: { thinkingLevel: GEMINI_CHAT_THINKING_LEVEL },
             },
           }),
           signal: signal === undefined ? timeout : AbortSignal.any([timeout, signal]),
