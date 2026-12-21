@@ -145,14 +145,22 @@ export const EnvSchema = z
     // The storefront's public origin, for links in emails (forgot password). Defaults to the
     // first CORS origin, which is the storefront.
     WEB_APP_URL: z.url({ protocol: /^https?$/ }).optional(),
-    // Overrides the assistant's Gemini model id (default gemini-3.8-flash), so a model Google
-    // stops serving or rate limits can be swapped with a redeploy instead of a code change.
+    // Overrides the assistant's Gemini model (default gemini-3.8-flash). A comma-separated list is
+    // tried in order: when one model stays busy or rate limited, the next one answers. So a model
+    // Google stops serving or rate limits can be swapped with a redeploy, not a code change.
     GEMINI_CHAT_MODEL: z
       .string()
-      .trim()
-      .regex(/^gemini-[a-z0-9.-]{1,60}$/, {
-        error: 'must be a Gemini model id like gemini-3.8-flash',
-      })
+      .transform((value) => commaList(value.toLowerCase()))
+      .pipe(
+        z
+          .array(
+            z.string().regex(/^gemini-[a-z0-9.-]{1,60}$/, {
+              error: 'must be Gemini model ids like gemini-3.8-flash, comma-separated',
+            }),
+          )
+          .min(1)
+          .max(4),
+      )
       .optional(),
     // Safety cap on assistant messages across all shoppers per day (each one costs model calls).
     // Past it the assistant answers 503 ASSISTANT_UNAVAILABLE and the store keeps working.

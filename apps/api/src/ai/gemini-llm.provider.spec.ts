@@ -115,8 +115,8 @@ describe('GeminiLlmProvider', () => {
 
     await expect(provider.generate(REQUEST)).resolves.toMatchObject({ text: 'ok' });
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect(deps.sleep).toHaveBeenNthCalledWith(1, 300);
-    expect(deps.sleep).toHaveBeenNthCalledWith(2, 600);
+    expect(deps.sleep).toHaveBeenNthCalledWith(1, 375);
+    expect(deps.sleep).toHaveBeenNthCalledWith(2, 750);
   });
 
   it('gives up after the last retry with the upstream error', async () => {
@@ -300,5 +300,83 @@ describe('GeminiLlmProvider errors and model choice', () => {
 
     expect(provider.model).toBe('gemini-3.1-flash-lite');
     expect(sent[0]).toBe(`${GEMINI_API_BASE}/models/gemini-3.1-flash-lite:generateContent`);
+  });
+
+  const urlsOf = (fetch: jest.Mock) =>
+    fetch.mock.calls.map(([url]) => String(url).split('/models/')[1]);
+
+  function makeFallback(...responses: (Response | Error)[]) {
+    const fetch = jest.fn();
+    for (const response of responses) {
+      if (response instanceof Error) fetch.mockRejectedValueOnce(response);
+      else fetch.mockResolvedValueOnce(response);
+    }
+    const provider = new GeminiLlmProvider(
+      KEY,
+      {
+        fetch: fetch as unknown as typeof globalThis.fetch,
+        sleep: jest.fn().mockResolvedValue(undefined),
+        random: () => 0,
+      },
+      ['gemini-a', 'gemini-b'],
+    );
+    return { provider, fetch };
+  }
+
+  it('hands over to the next model when the first stays busy', async () => {
+    const busy = Array.from({ length: GEMINI_CHAT_MAX_RETRIES + 1 }, () =>
+      googleError(503, 'UNAVAILABLE'),
+    );
+    const { provider, fetch } = makeFallback(...busy, answer([{ text: 'ok' }]));
+
+    await expect(provider.generate(REQUEST)).resolves.toMatchObject({ text: 'ok' });
+    expect(provider.model).toBe('gemini-a,gemini-b');
+    expect(urlsOf(fetch)).toEqual([
+      ...busy.map(() => 'gemini-a:generateContent'),
+      'gemini-b:generateContent',
+    ]);
+  });
+
+  it('hands over at once when Gemini does not serve the first model to this key', async () => {
+    const { provider, fetch } = makeFallback(
+      googleError(404, 'NOT_FOUND'),
+      answer([{ text: 'ok' }]),
+    );
+
+    await expect(provider.generate(REQUEST)).resolves.toMatchObject({ text: 'ok' });
+    expect(urlsOf(fetch)).toEqual(['gemini-a:generateContent', 'gemini-b:generateContent']);
+  });
+
+  it('does not try another model for a rejected key or request', async () => {
+    const { provider, fetch } = makeFallback(googleError(403, 'PERMISSION_DENIED'));
+
+    await expect(provider.generate(REQUEST)).rejects.toMatchObject({ code: 'LLM_REJECTED' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the last model's error when every model stays busy", async () => {
+    const tries = (GEMINI_CHAT_MAX_RETRIES + 1) * 2;
+    const busy = Array.from({ length: tries }, () => googleError(429, 'RESOURCE_EXHAUSTED'));
+    const { provider, fetch } = makeFallback(...busy);
+
+    await expect(provider.generate(REQUEST)).rejects.toMatchObject({
+      code: 'LLM_RATE_LIMITED',
+      upstreamStatus: 'RESOURCE_EXHAUSTED',
+    });
+    expect(fetch).toHaveBeenCalledTimes(tries);
+  });
+
+  it('stops trying models once the caller gave up', async () => {
+    const controller = new AbortController();
+    const { provider, fetch } = makeFallback();
+    fetch.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.resolve(googleError(503, 'UNAVAILABLE'));
+    });
+
+    await expect(provider.generate(REQUEST, { signal: controller.signal })).rejects.toMatchObject({
+      code: 'LLM_TIMEOUT',
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

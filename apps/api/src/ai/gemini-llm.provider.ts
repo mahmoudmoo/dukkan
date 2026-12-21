@@ -26,8 +26,8 @@ export const GEMINI_CHAT_THINKING_HEADROOM_TOKENS = 2048;
 /** One attempt may take this long; the caller's own deadline (20 s for the assistant) wins. */
 export const GEMINI_CHAT_TIMEOUT_MS = 15_000;
 /** Retries after the first attempt, for 429, 5xx, timeouts and network errors. */
-export const GEMINI_CHAT_MAX_RETRIES = 2;
-const BACKOFF_BASE_MS = 400;
+export const GEMINI_CHAT_MAX_RETRIES = 3;
+const BACKOFF_BASE_MS = 500;
 
 const defaultDeps: GeminiDeps = {
   fetch: (input, init) => fetch(input, init),
@@ -119,6 +119,19 @@ export async function upstreamStatusOf(response: Response): Promise<string | und
   }
 }
 
+/**
+ * Whether the next model in the list is worth trying: this one stayed busy or rate limited
+ * after its retries, or Gemini does not serve it to this key (404).
+ */
+function worthAnotherModel(error: unknown): boolean {
+  return (
+    error instanceof LlmError &&
+    (error.code === 'LLM_RATE_LIMITED' ||
+      error.code === 'LLM_UPSTREAM_ERROR' ||
+      (error.code === 'LLM_REJECTED' && error.status === 404))
+  );
+}
+
 function isRetryable(error: unknown): boolean {
   return (
     error instanceof LlmError &&
@@ -131,44 +144,62 @@ function isRetryable(error: unknown): boolean {
 /**
  * Gemini chat with function calling through the REST `generateContent` endpoint. The key travels
  * in a header (never the URL, which reaches logs); thinking is kept low so a round answers in a
- * second or two; 429, 5xx and timeouts are retried with backoff and jitter until the caller's
- * signal aborts. The request's temperature is not sent: Google asks for the default (1.0) on
+ * second or two; 429, 5xx and timeouts are retried with backoff and jitter, and a model that stays
+ * busy hands over to the next one in the list, until the caller's signal aborts. The request's temperature is not sent: Google asks for the default (1.0) on
  * Gemini 3, where lower values can make the model loop.
  */
 export class GeminiLlmProvider extends LlmProvider {
+  /** The models to try, in order: the first, then each fallback when one is busy. */
+  private readonly models: readonly string[];
+
   constructor(
     private readonly apiKey: string | undefined,
     private readonly deps: GeminiDeps = defaultDeps,
-    readonly model: string = GEMINI_CHAT_MODEL,
+    models: string | readonly string[] = GEMINI_CHAT_MODEL,
   ) {
     super();
+    this.models = typeof models === 'string' ? [models] : models;
+    if (this.models.length === 0) this.models = [GEMINI_CHAT_MODEL];
+  }
+
+  /** The model list, for logs, like `gemini-3.1-flash-lite,gemini-3.8-flash`. */
+  get model(): string {
+    return this.models.join(',');
   }
 
   async generate(request: LlmRequest, options: GenerateOptions = {}): Promise<LlmTurn> {
     if (this.apiKey === undefined) throw new LlmError('LLM_DISABLED');
     const { signal } = options;
-    for (let retry = 0; ; retry += 1) {
-      try {
-        return await this.call(this.apiKey, request, signal);
-      } catch (error) {
-        // The caller gave up: no retry, whatever the error was.
-        if (signal?.aborted === true) throw new LlmError('LLM_TIMEOUT');
-        if (retry >= GEMINI_CHAT_MAX_RETRIES || !isRetryable(error)) throw error;
-        const ceiling = BACKOFF_BASE_MS * 2 ** retry;
-        await this.deps.sleep(Math.round(ceiling / 2 + this.deps.random() * (ceiling / 2)));
+    let lastError: unknown;
+    for (const model of this.models) {
+      for (let retry = 0; ; retry += 1) {
+        try {
+          return await this.call(this.apiKey, model, request, signal);
+        } catch (error) {
+          // The caller gave up: no retry, whatever the error was.
+          if (signal?.aborted === true) throw new LlmError('LLM_TIMEOUT');
+          lastError = error;
+          if (!isRetryable(error) || retry >= GEMINI_CHAT_MAX_RETRIES) break;
+          const ceiling = BACKOFF_BASE_MS * 2 ** retry;
+          await this.deps.sleep(Math.round(ceiling / 2 + this.deps.random() * (ceiling / 2)));
+        }
       }
+      // A busy, rate-limited or unserved model hands over to the next one; anything else stops.
+      if (!worthAnotherModel(lastError)) throw lastError;
     }
+    throw lastError;
   }
 
   private async call(
     apiKey: string,
+    model: string,
     request: LlmRequest,
     signal: AbortSignal | undefined,
   ): Promise<LlmTurn> {
     const timeout = AbortSignal.timeout(GEMINI_CHAT_TIMEOUT_MS);
     let response: Response;
     try {
-      response = await this.deps.fetch(`${GEMINI_API_BASE}/models/${this.model}:generateContent`, {
+      response = await this.deps.fetch(`${GEMINI_API_BASE}/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({

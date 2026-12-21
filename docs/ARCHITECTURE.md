@@ -261,8 +261,10 @@ sequenceDiagram
 
 `POST /assistant/messages` runs a small tool-calling loop (`src/assistant/assistant.agent.ts`)
 around Gemini (`gemini-3.8-flash` with low thinking, through `LlmProvider` so tests and local
-development use `FakeAiProvider` and never the network). The model may call three tools, at most 4
-rounds and 6 calls per message, within 20 seconds:
+development use `FakeAiProvider` and never the network). When Google answers busy (429, 5xx) the
+provider retries with backoff, then moves on to the next model in `GEMINI_CHAT_MODEL`, if it lists
+more than one. The model may call three tools, at most 4 rounds and 6 calls per message, within 20
+seconds:
 
 | Tool                  | What it does                                                                       |
 | --------------------- | ---------------------------------------------------------------------------------- |
