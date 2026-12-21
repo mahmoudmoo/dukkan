@@ -5,7 +5,7 @@ import { EmbeddingProvider } from './embedding-provider';
 import { FakeAiProvider } from './fake-ai.provider';
 import { FakeEmbeddingProvider } from './fake-embedding.provider';
 import { GeminiEmbeddingProvider } from './gemini-embedding.provider';
-import { GeminiLlmProvider } from './gemini-llm.provider';
+import { GEMINI_CHAT_MODEL, GeminiLlmProvider } from './gemini-llm.provider';
 import { type LlmProvider, type LlmRequest, type LlmTurn } from './llm-provider';
 
 /** What picks the embedding provider: the two validated env values. */
@@ -39,7 +39,7 @@ export const embeddingProvider: Provider = {
 export interface LlmConfig {
   AI_PROVIDER: 'gemini' | 'fake';
   GEMINI_API_KEY?: string | undefined;
-  GEMINI_CHAT_MODEL?: string | undefined;
+  GEMINI_CHAT_MODEL?: readonly string[] | undefined;
 }
 
 /**
@@ -54,5 +54,9 @@ export function createLlmProvider(
   if (config.AI_PROVIDER === 'fake') {
     return new FakeAiProvider([], demo);
   }
-  return new GeminiLlmProvider(config.GEMINI_API_KEY, undefined, config.GEMINI_CHAT_MODEL);
+  return new GeminiLlmProvider(
+    config.GEMINI_API_KEY,
+    undefined,
+    config.GEMINI_CHAT_MODEL ?? GEMINI_CHAT_MODEL,
+  );
 }

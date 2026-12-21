@@ -49,13 +49,25 @@ describe('validateEnv', () => {
     );
   });
 
-  it('takes a Gemini chat model id and refuses anything else', () => {
-    expect(
-      validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: 'gemini-3.1-flash-lite' }).GEMINI_CHAT_MODEL,
-    ).toBe('gemini-3.1-flash-lite');
-    expect(() => validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: '../evil' })).toThrow(
-      'GEMINI_CHAT_MODEL',
-    );
+  it('takes Gemini chat model ids, one or a list, and refuses anything else', () => {
+    const models = (value: string) =>
+      validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: value }).GEMINI_CHAT_MODEL;
+
+    expect(models('gemini-3.1-flash-lite')).toEqual(['gemini-3.1-flash-lite']);
+    expect(models(' gemini-3.1-flash-lite , Gemini-3.8-flash ')).toEqual([
+      'gemini-3.1-flash-lite',
+      'gemini-3.8-flash',
+    ]);
+    for (const bad of [
+      '../evil',
+      'gemini-a,../evil',
+      ',',
+      'gemini-a,gemini-b,gemini-c,gemini-d,gemini-e',
+    ]) {
+      expect(() => validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: bad })).toThrow(
+        'GEMINI_CHAT_MODEL',
+      );
+    }
   });
 
   it('strips the spaces Google shows inside a Gmail app password', () => {
